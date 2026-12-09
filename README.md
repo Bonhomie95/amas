@@ -25,7 +25,7 @@ The terminal prints a preview link for each email, and the pass page shows an "O
 
 ## Staff, roles and the dashboard
 
-Staff sign in at **/admin** with an email and password. The first **super-admin** comes from `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` (created once, at startup, if none exists; locally one is made for you and printed once in the terminal). Everyone else is added by a super-admin in the **Team** tab.
+Staff sign in at **/admin** with an email and password. The first **super-admin** comes from `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` (created once, at startup, if none exists; locally one is made for you and printed once in the terminal). Everyone else is added by a super-admin on the **Team** page.
 
 | Role | Can do |
 | --- | --- |
@@ -36,9 +36,9 @@ Staff sign in at **/admin** with an email and password. The first **super-admin*
 
 The checkboxes in the Team form can fine-tune any role except super-admin: `scan` (also unlocks the in-dashboard camera scanner), `view`, `export`, `manage` (undo check-ins, resend passes), `delete` (delete registrations), `audit` (read the activity log). Passwords are hashed (scrypt), five wrong passwords lock an account for 15 minutes, sessions last 12 hours, and changing a role or password signs that person out everywhere.
 
-The dashboard has **Overview** (totals, registrations per day, check-ins per hour, visited vs registered, age and source), **Registrants** (search, filters, sorting, pagination, download as CSV / Excel / JSON, Print / PDF), **Scan**, **Activity** and **Team**.
+The dashboard has a sidebar (behind the menu button on phones and tablets) with **Overview** (totals, registrations per day, check-ins per hour, visited vs registered, age and source), **Registrants** (search, filters, sorting, pagination, a row menu for details / check in / undo / resend / delete, download as CSV / Excel / JSON, Print / PDF), **Scan passes**, **Activity log** and **Team**. People only see the pages their role allows, and door staff land straight on Scan. Light and dark themes are switched from the top bar.
 
-The **Activity** tab is an audit log (collection `amas.audit`): sign-ins and failed sign-ins, every scan (granted, already used, invalid), undone check-ins, resent passes, deleted registrations (with the person's details kept in the entry), downloads and team changes, each with who and when.
+The **Activity log** page is an audit log (collection `amas.audit`): sign-ins and failed sign-ins, every scan (granted, already used, invalid), undone check-ins, resent passes, deleted registrations (with the person's details kept in the entry), downloads and team changes, each with who and when.
 
 ## At the door
 
@@ -48,7 +48,7 @@ The **Activity** tab is an audit log (collection `amas.audit`): sign-ins and fai
    - amber **Already used**, with the time and who first scanned it
    - red **Not a valid pass**
 3. A pass works **once**: the check-in is atomic, so two simultaneous scans can't both get in. Anyone who isn't signed in as staff just sees the pass; nothing is checked in.
-4. If the attendee's phone is dead, type the code printed under their QR into the **Scan** tab. A mistaken check-in can be undone from **Registrants** (needs `manage`).
+4. If the attendee's phone is dead, type the code printed under their QR into the **Scan passes** page. A mistaken check-in can be undone from **Registrants** (needs `manage`).
 
 ## Live on Vercel
 
