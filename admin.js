@@ -11,10 +11,11 @@ const checkPw = async (pw, stored) => {
   return timingSafeEqual(await scryptAsync(pw, Buffer.from(s, 'hex'), 64), Buffer.from(h, 'hex'));
 };
 
-// scan = check passes in · view = see registrants and charts · export = download data · manage = undo check-ins, resend passes.
+// delete = remove registrations · audit = read the activity log
+// scan = check passes in (also unlocks the dashboard's camera scanner) · view = see registrants and charts · export = download data · manage = undo check-ins, resend passes.
 // Team management is for super-admins only, whatever their permissions say.
-export const PERMS = ['scan', 'view', 'export', 'manage'];
-export const ROLES = { 'super-admin': PERMS, admin: PERMS, scanner: ['scan'], viewer: ['view'] };
+export const PERMS = ['scan', 'view', 'export', 'manage', 'delete', 'audit'];
+export const ROLES = { 'super-admin': PERMS, admin: ['scan', 'view', 'export', 'manage'], scanner: ['scan'], viewer: ['view'] };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SESSION_HOURS = 12;
 const MAX_FAILS = 5, LOCK_MIN = 15;
@@ -22,6 +23,11 @@ const MAX_FAILS = 5, LOCK_MIN = 15;
 export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AGE_RANGES, SOURCES }) {
   const users = mongo.db('amas').collection('users');
   await users.createIndex({ email: 1 }, { unique: true });
+  const audit = mongo.db('amas').collection('audit');
+  await audit.createIndex({ at: -1 });
+  // Who did what. Never blocks the action it records. `u` is the acting user, or null for a failed sign-in.
+  const record = (u, action, target = '', detail = {}) =>
+    audit.insertOne({ at: new Date(), by: u?.name ?? null, byEmail: u?.email ?? detail.email ?? null, action, target, detail }).catch(e => console.error('audit failed', e.message));
 
   const DUMMY = await hashPw('not-a-real-password'); // unknown emails cost the same time as wrong passwords
   const SECRET = env.SESSION_SECRET || (env.VERCEL ? '' : randomBytes(32).toString('hex')); // on Vercel a random secret would differ per instance
@@ -83,10 +89,12 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
         const { value } = await users.findOneAndUpdate({ _id: u._id }, { $inc: { fails: 1 } }, { returnDocument: 'after', includeResultMetadata: true });
         if (value.fails >= MAX_FAILS) await users.updateOne({ _id: u._id }, { $set: { fails: 0, lockUntil: new Date(Date.now() + LOCK_MIN * 60000) } });
       }
+      await record(null, 'login-failed', email, { email });
       return res.status(401).json({ error: 'Wrong email or password.' });
     }
     await users.updateOne({ _id: u._id }, { $set: { fails: 0, lastLoginAt: new Date() }, $unset: { lockUntil: 1 } });
     setSession(res, u);
+    await record(u, 'login');
     res.json({ user: pub(u) });
   });
 
@@ -100,6 +108,7 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
     const tv = u.tv + 1; // signs out every other device
     await users.updateOne({ _id: u._id }, { $set: { pw: await hashPw(String(next)), tv } });
     setSession(res, { ...u, tv });
+    await record(req.user, 'password-changed');
     res.json({ ok: true });
   });
 
@@ -112,20 +121,31 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
       { $set: { checkedInAt: new Date(), checkedInBy: req.user.name } },
       { ...PUBLIC_FIELDS, returnDocument: 'after' },
     );
-    if (t) return res.json({ status: 'checked-in', ...t });
+    if (t) { await record(req.user, 'check-in', code, { name: t.name }); return res.json({ status: 'checked-in', ...t }); }
     const prev = await regs.findOne({ code, attending: true }, { projection: { ...PUBLIC_FIELDS.projection, checkedInBy: 1 } });
-    if (!prev) return res.status(404).json({ status: 'invalid', error: 'No pass with this code.' });
+    if (!prev) { await record(req.user, 'scan-invalid', code); return res.status(404).json({ status: 'invalid', error: 'No pass with this code.' }); }
+    await record(req.user, 'scan-already-used', code, { name: prev.name });
     res.status(409).json({ status: 'already', ...prev });
   });
 
   app.post('/api/admin/registrations/:code/undo-checkin', need('manage'), async (req, res) => {
     const r = await regs.updateOne({ code: req.params.code.toUpperCase() }, { $set: { checkedInAt: null }, $unset: { checkedInBy: 1 } });
+    if (r.matchedCount) await record(req.user, 'check-in-undone', req.params.code.toUpperCase());
     res.status(r.matchedCount ? 200 : 404).json({ ok: !!r.matchedCount });
+  });
+
+  app.delete('/api/admin/registrations/:code', need('delete'), async (req, res) => {
+    const d = await regs.findOneAndDelete({ code: req.params.code.toUpperCase() });
+    if (!d) return res.status(404).json({ error: 'Not found.' });
+    const { name, email, phone, ageRange, attending, checkedInAt } = d; // kept in the log so a mistaken delete can be re-entered
+    await record(req.user, 'registration-deleted', d.code, { name, email, phone, ageRange, attending, checkedInAt });
+    res.json({ ok: true });
   });
 
   app.post('/api/admin/registrations/:code/resend', need('manage'), async (req, res) => {
     const d = await regs.findOne({ code: req.params.code.toUpperCase(), attending: true });
     if (!d) return res.status(404).json({ error: 'No pass with this code.' });
+    await record(req.user, 'pass-resent', d.code, { email: d.email });
     res.json(await sendTicket(d));
   });
 
@@ -200,6 +220,7 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
   app.get('/api/admin/export', need('export'), async (req, res) => {
     const rows = await regs.find(filterOf(req.query), ROW).sort(sortOf(req.query)).toArray();
     const fmt = ['csv', 'json', 'xlsx'].includes(req.query.format) ? req.query.format : 'csv';
+    await record(req.user, 'export', fmt, { rows: rows.length });
     const name = `amas-registrations-${new Date().toISOString().slice(0, 10)}.${fmt}`;
     res.set('content-disposition', `attachment; filename="${name}"`).set('cache-control', 'no-store');
     if (fmt === 'json') return res.type('json').send(JSON.stringify(rows.map(d => Object.fromEntries(COLS.map(k => [k, d[k] ?? null]))), null, 2));
@@ -222,6 +243,16 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
     res.json({ registrations: t.all, passes: t.passes, declined: t.all - t.passes, checkedIn: t.in, riders: t.riders, perDay: list(r.perDay), perHour: list(r.perHour), age: list(r.age), source: list(r.source) });
   });
 
+  // ---------- activity log ----------
+  app.get('/api/admin/audit', need('audit'), async (req, res) => {
+    const f = {}, term = String(req.query.q ?? '').trim().slice(0, 80), size = [25, 50, 100].includes(+req.query.size) ? +req.query.size : 25;
+    if (/^[a-z-]{2,30}$/.test(req.query.action ?? '')) f.action = req.query.action;
+    if (term) { const re = new RegExp(esc(term), 'i'); f.$or = ['by', 'byEmail', 'target', 'detail.name'].map(k => ({ [k]: re })); }
+    const total = await audit.countDocuments(f), pages = Math.max(1, Math.ceil(total / size)), page = Math.min(Math.max(1, +req.query.page || 1), pages);
+    const rows = await audit.find(f, { projection: { _id: 0 } }).sort({ at: -1 }).skip((page - 1) * size).limit(size).toArray();
+    res.json({ rows, total, page, pages });
+  });
+
   // ---------- team (super-admin only) ----------
   const permsOf = (role, perms) => (role === 'super-admin' ? PERMS : Array.isArray(perms) ? PERMS.filter(p => perms.includes(p)) : ROLES[role]);
   const goodPw = pw => typeof pw === 'string' && pw.length >= 10 && pw.length <= 200;
@@ -237,6 +268,7 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
     if (!goodPw(b.password)) return res.status(400).json({ error: 'The password needs at least 10 characters.' });
     const u = { name, email, role: b.role, perms: permsOf(b.role, b.perms), active: true, tv: 0, fails: 0, pw: await hashPw(b.password), createdAt: new Date(), createdBy: req.user.email };
     try { await users.insertOne(u); } catch (e) { if (e.code === 11000) return res.status(409).json({ error: 'Someone with that email already exists.' }); throw e; }
+    await record(req.user, 'user-created', email, { role: u.role, perms: u.perms });
     res.status(201).json({ user: pub(u) });
   });
 
@@ -263,12 +295,15 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
     }
     if (set.role || set.active === false) bump.tv = 1; // sign them out so the new access applies at once
     await users.updateOne({ _id }, { $set: set, $unset: { lockUntil: 1 }, ...(bump.tv && { $inc: bump }) });
+    await record(req.user, 'user-updated', cur.email, { changed: Object.keys(set).filter(k => k !== 'pw').concat(set.pw ? 'password' : []), role: set.role, perms: set.perms, active: set.active });
     res.json({ user: pub(await users.findOne({ _id })) });
   });
 
   app.delete('/api/admin/users/:id', need('team'), async (req, res) => {
     if (!ObjectId.isValid(req.params.id) || String(req.params.id) === String(req.user._id)) return res.status(400).json({ error: 'You can’t remove yourself.' });
-    const r = await users.deleteOne({ _id: new ObjectId(req.params.id) });
+    const gone = await users.findOneAndDelete({ _id: new ObjectId(req.params.id) });
+    const r = { deletedCount: gone ? 1 : 0 };
+    if (gone) await record(req.user, 'user-removed', gone.email, { role: gone.role });
     res.status(r.deletedCount ? 200 : 404).json({ ok: !!r.deletedCount });
   });
 }

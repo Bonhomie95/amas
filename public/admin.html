@@ -197,13 +197,24 @@ dialog form { display: grid; gap: 12px; }
       </div>
     </section>
 
+    <section class="panel" id="p-audit" hidden>
+      <div class="card"><form class="filters" id="afilters">
+        <label class="wide">Search<input name="q" type="search" placeholder="Person, email, code…"></label>
+        <label>Action<select name="action"></select></label>
+        <button class="btn" type="reset">Reset</button>
+      </form></div>
+      <div class="tools"><b id="acount"></b></div>
+      <div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody id="arows"></tbody></table></div>
+      <div class="pager"><span></span><div class="grp"><button class="btn sm" id="aprev" type="button">‹ Prev</button><span id="apage" class="muted"></span><button class="btn sm" id="anext" type="button">Next ›</button></div></div>
+    </section>
+
     <section class="panel" id="p-team" hidden>
       <div class="tools"><div class="grp"><b>Team members</b></div><button class="btn pri" id="addUser" type="button">+ Add team member</button></div>
       <div class="tablewrap"><table>
         <thead><tr><th>Name</th><th>Role</th><th>Access</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
         <tbody id="users"></tbody>
       </table></div>
-      <p class="muted">Super-admins have full access, including this page. Admins can scan, view, export and manage passes. Scanners can only check people in. Viewers can only look at the numbers and list.</p>
+      <p class="muted">Super-admins have full access, including this page. Admins can scan, view, export and manage passes (not delete or read the activity log, unless you tick those). Ticking <b>Scan passes</b> gives anyone the in-dashboard camera scanner. Scanners can only check people in. Viewers can only look at the numbers and list.</p>
     </section>
   </main>
 </div>
@@ -236,8 +247,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const AGES = ['12 & below', '13-20', '21-35', '36-50', '51 & above'];
 const SOURCES = ['WhatsApp', 'Instagram', 'Facebook', 'TikTok', 'YouTube', 'X (Twitter)', 'Friend or family', 'Church', 'Flyer or poster', 'Radio or TV', 'Other'];
-const PERMS = { scan: 'Scan passes', view: 'View registrants', export: 'Download data', manage: 'Undo check-ins, resend passes' };
-const ROLE_PERMS = { 'super-admin': Object.keys(PERMS), admin: Object.keys(PERMS), scanner: ['scan'], viewer: ['view'] };
+const PERMS = { scan: 'Scan passes (camera scanner)', view: 'View registrants', export: 'Download data', manage: 'Undo check-ins, resend passes', delete: 'Delete registrations', audit: 'View activity log' };
+const ROLE_PERMS = { 'super-admin': Object.keys(PERMS), admin: ['scan', 'view', 'export', 'manage'], scanner: ['scan'], viewer: ['view'] };
 const fmtTime = d => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' }) : '';
 let me = null;
 
@@ -265,7 +276,7 @@ $('#logout').onclick = async () => { await api('/logout', { method: 'POST' }).ca
 
 /* ---------- shell ---------- */
 const can = p => me.role === 'super-admin' || me.perms.includes(p);
-const TABS = () => [['overview', 'Overview', can('view')], ['registrants', 'Registrants', can('view')], ['scan', 'Scan', can('scan')], ['team', 'Team', me.role === 'super-admin']].filter(t => t[2]);
+const TABS = () => [['overview', 'Overview', can('view')], ['registrants', 'Registrants', can('view')], ['scan', 'Scan', can('scan')], ['audit', 'Activity', can('audit')], ['team', 'Team', me.role === 'super-admin']].filter(t => t[2]);
 function start() {
   $('#login').hidden = true; $('#app').hidden = false;
   $('#meName').textContent = me.name; $('#meRole').textContent = me.role;
@@ -282,7 +293,7 @@ function go(t) {
   document.querySelectorAll('section.panel').forEach(p => (p.hidden = p.id !== 'p-' + t));
   if (t !== 'scan') stopCam();
   clearInterval(timer);
-  ({ overview, registrants: loadRows, scan: () => {}, team: loadUsers })[t]();
+  ({ overview, registrants: loadRows, scan: () => {}, audit: loadAudit, team: loadUsers })[t]();
   if (t === 'overview') timer = setInterval(overview, 30000); // live numbers on the night
 }
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.dataset.close !== undefined) d.close(); }));
@@ -357,7 +368,7 @@ async function loadRows() {
     <td>${esc(d.ageRange)}</td><td>${esc(d.heardFrom)}${d.heardFromOther ? `<small>${esc(d.heardFromOther)}</small>` : ''}</td>
     <td>${esc(d.church)}${d.transport ? `<small>🚌 ${esc(d.pickup)}</small>` : ''}</td>
     <td>${statusBadge(d)}</td><td>${fmtTime(d.createdAt)}</td>
-    <td><div class="acts"><button class="btn sm" data-a="more" type="button">Details</button>${d.attending && !d.checkedInAt && can('scan') ? '<button class="btn sm pri" data-a="in" type="button">Check in</button>' : ''}${d.checkedInAt && can('manage') ? '<button class="btn sm danger" data-a="undo" type="button">Undo</button>' : ''}${d.attending && can('manage') ? '<button class="btn sm" data-a="resend" type="button">Resend pass</button>' : ''}</div></td></tr>
+    <td><div class="acts"><button class="btn sm" data-a="more" type="button">Details</button>${d.attending && !d.checkedInAt && can('scan') ? '<button class="btn sm pri" data-a="in" type="button">Check in</button>' : ''}${d.checkedInAt && can('manage') ? '<button class="btn sm danger" data-a="undo" type="button">Undo</button>' : ''}${d.attending && can('manage') ? '<button class="btn sm" data-a="resend" type="button">Resend pass</button>' : ''}${can('delete') ? '<button class="btn sm danger" data-a="del" type="button">Delete</button>' : ''}</div></td></tr>
     <tr class="more" hidden><td colspan="8"><b>Needs help with:</b> ${esc(d.assistance) || '—'}<br><b>Prayer request:</b> ${esc(d.prayer) || '—'}<br><b>Wants updates:</b> ${d.updates ? 'yes' : 'no'}${d.emailError ? `<br><b class="err">Email failed:</b> ${esc(d.emailError)}` : ''}</td></tr>`).join('')
     : '<tr><td colspan="8" class="empty">No one matches these filters.</td></tr>';
   const qs = query();
@@ -371,6 +382,7 @@ $('#rows').onclick = async e => {
   try {
     if (b.dataset.a === 'in') await fetch(`/api/tickets/${code}/checkin`, { method: 'POST', headers: { 'X-Requested-With': 'amas' } }).then(r => r.ok || r.status === 409 || Promise.reject(new Error('Could not check in.')));
     if (b.dataset.a === 'undo') { if (!confirm('Undo this check-in? The pass will work again.')) return void (b.disabled = false); await api(`/registrations/${code}/undo-checkin`, { method: 'POST' }); }
+    if (b.dataset.a === 'del') { if (!confirm(`Delete ${tr.querySelector('b').textContent}? Their pass stops working and this can’t be undone (it is recorded in the activity log).`)) return void (b.disabled = false); await api(`/registrations/${code}`, { method: 'DELETE' }); }
     if (b.dataset.a === 'resend') { const r = await api(`/registrations/${code}/resend`, { method: 'POST' }); alert(r.emailed ? 'Pass emailed.' : 'The email could not be sent. Check the address.'); }
   } catch (err) { alert(err.message); }
   loadRows();
@@ -430,6 +442,24 @@ function stopCam() {
   $('#video').hidden = true; $('#camBtn').textContent = 'Start camera'; $('#camMsg').textContent = 'Camera is off';
 }
 $('#camBtn').onclick = () => (scanning ? stopCam() : startCam());
+
+/* ---------- activity log ---------- */
+const ACTIONS = { login: 'Signed in', 'login-failed': 'Failed sign-in', 'password-changed': 'Changed password', 'check-in': 'Checked in', 'scan-already-used': 'Scan: already used', 'scan-invalid': 'Scan: invalid', 'check-in-undone': 'Undid check-in', 'pass-resent': 'Resent pass', 'registration-deleted': 'Deleted registration', export: 'Downloaded data', 'user-created': 'Added team member', 'user-updated': 'Edited team member', 'user-removed': 'Removed team member' };
+$('#afilters [name=action]').innerHTML = '<option value="">Any</option>' + Object.entries(ACTIONS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+let apage = 1, adeb;
+const aq = () => new URLSearchParams([...new FormData($('#afilters')), ['page', apage]].filter(([, v]) => v !== '')).toString();
+const detail = d => Object.entries(d || {}).filter(([k, v]) => v !== null && v !== undefined && v !== '' && !(Array.isArray(v) && !v.length)).map(([k, v]) => `${k}: ${k === 'checkedInAt' ? fmtTime(v) : Array.isArray(v) ? v.join('/') : v}`).join(' · ');
+async function loadAudit() {
+  let r; try { r = await api('/audit?' + aq()); } catch (e) { return void ($('#acount').textContent = e.message); }
+  apage = r.page; $('#acount').textContent = `${r.total.toLocaleString()} events`; $('#apage').textContent = `Page ${r.page} of ${r.pages}`;
+  $('#aprev').disabled = r.page <= 1; $('#anext').disabled = r.page >= r.pages;
+  $('#arows').innerHTML = r.rows.length ? r.rows.map(e => `<tr><td>${fmtTime(e.at)}</td><td>${esc(e.by || '—')}<small>${esc(e.byEmail)}</small></td><td><span class="badge ${/failed|invalid|deleted|removed/.test(e.action) ? 'bad' : /already|undone/.test(e.action) ? 'wait' : 'ok'}">${esc(ACTIONS[e.action] || e.action)}</span></td><td class="code">${esc(e.target)}</td><td class="muted">${esc(detail(e.detail))}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nothing logged yet.</td></tr>';
+}
+$('#afilters').oninput = () => { clearTimeout(adeb); adeb = setTimeout(() => { apage = 1; loadAudit(); }, 250); };
+$('#afilters').onreset = () => setTimeout(() => { apage = 1; loadAudit(); });
+$('#afilters').onsubmit = e => e.preventDefault();
+$('#aprev').onclick = () => { apage--; loadAudit(); };
+$('#anext').onclick = () => { apage++; loadAudit(); };
 
 /* ---------- team ---------- */
 let users = [];

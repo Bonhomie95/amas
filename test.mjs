@@ -8,6 +8,7 @@ if (!/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(BASE)) throw new Error(`Refusin
 const ADMIN = { email: process.env.SUPERADMIN_EMAIL, password: process.env.SUPERADMIN_PASSWORD };
 
 // A real mail domain is needed because the server checks MX records. Ethereal captures everything, so nothing is delivered.
+const startedAt = new Date();
 const user = `amassmoke${Date.now()}`;
 const email = `${user}@gmail.com`;
 const dotted = `${user.slice(0, 4)}.${user.slice(4)}@gmail.com`; // the same inbox to Gmail
@@ -102,8 +103,17 @@ try {
     assert.match(await (await get('csv')).text(), /Ada Test/);
     assert.equal((await (await get('json')).json())[0].name.length > 0, true);
     assert.equal((await (await get('xlsx')).arrayBuffer()).byteLength > 500, true);
+    assert.equal((await call('/api/admin/audit', undefined, viewer)).http, 403, 'activity log needs audit access');
+    r = await call(`/api/admin/audit?q=${code}`, undefined, boss);
+    assert.ok(r.rows.some(e => e.action === 'check-in') && r.rows.some(e => e.action === 'scan-already-used'), 'scans are logged');
+    assert.equal((await call(`/api/admin/registrations/${code}`, null, scanner, 'DELETE')).http, 403, 'scanners cannot delete');
     await call('/api/admin/registrations/' + code + '/undo-checkin', null, boss);
     assert.equal((await call(`/api/tickets/${code}/checkin`, null, scanner)).status, 'checked-in', 'undo makes the pass usable again');
+    const tolu = await db.findOne({ name: 'Tolu Test', inbox: email });
+    assert.equal((await call(`/api/admin/registrations/${tolu.code}`, null, boss, 'DELETE')).http, 200);
+    assert.equal(await db.findOne({ code: tolu.code }), null, 'registration deleted');
+    assert.equal((await call('/api/admin/audit?action=registration-deleted', undefined, boss)).rows[0].detail.name, 'Tolu Test', 'deletion is logged with who it was');
+    await call('/api/register', person({ name: 'Tolu Test', ageRange: '12 & below', email: tagged, phone: '+44 7700 900123' })); // keep the 10-pass count the cap test below relies on
   } else console.log('(SUPERADMIN_EMAIL/PASSWORD not in env, skipped staff tests)');
 
   assert.deepEqual(await errorKeys({ name: 'Ride Test', transport: undefined }), ['transport'], 'attendees must answer the transport question');
@@ -119,6 +129,7 @@ try {
   console.log('✅ all checks passed');
 } finally {
   await db.deleteMany({ inbox: email });
+  await mongo.db('amas').collection('audit').deleteMany({ at: { $gte: startedAt } }); // local DB only: the test refuses non-local servers
   await mongo.db('amas').collection('users').deleteMany({ email: { $in: [`amas-sc-${user}@gmail.com`, `amas-vw-${user}@gmail.com`] } });
   await mongo.close();
 }

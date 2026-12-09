@@ -30,13 +30,15 @@ Staff sign in at **/admin** with an email and password. The first **super-admin*
 | Role | Can do |
 | --- | --- |
 | `super-admin` | Everything, including creating, editing, disabling and removing team members |
-| `admin` | Scan, view registrants and charts, download data, undo check-ins, resend passes |
+| `admin` | Scan, view registrants and charts, download data, undo check-ins, resend passes (not delete or read the activity log, unless granted) |
 | `scanner` | Scan passes only |
 | `viewer` | View registrants and charts only |
 
-The checkboxes in the Team form can fine-tune any role except super-admin: `scan`, `view`, `export`, `manage` (undo check-ins, resend passes). Passwords are hashed (scrypt), five wrong passwords lock an account for 15 minutes, sessions last 12 hours, and changing a role or password signs that person out everywhere.
+The checkboxes in the Team form can fine-tune any role except super-admin: `scan` (also unlocks the in-dashboard camera scanner), `view`, `export`, `manage` (undo check-ins, resend passes), `delete` (delete registrations), `audit` (read the activity log). Passwords are hashed (scrypt), five wrong passwords lock an account for 15 minutes, sessions last 12 hours, and changing a role or password signs that person out everywhere.
 
-The dashboard has **Overview** (totals, registrations per day, check-ins per hour, visited vs registered, age and source), **Registrants** (search, filters, sorting, pagination, download as CSV / Excel / JSON, Print / PDF), **Scan** and **Team**.
+The dashboard has **Overview** (totals, registrations per day, check-ins per hour, visited vs registered, age and source), **Registrants** (search, filters, sorting, pagination, download as CSV / Excel / JSON, Print / PDF), **Scan**, **Activity** and **Team**.
+
+The **Activity** tab is an audit log (collection `amas.audit`): sign-ins and failed sign-ins, every scan (granted, already used, invalid), undone check-ins, resent passes, deleted registrations (with the person's details kept in the entry), downloads and team changes, each with who and when.
 
 ## At the door
 
