@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dashboard · N.O.P.A.W 2.0 · AMAS Foundation</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#04363d">
+<link rel="icon" href="/img/logo-mark.svg" type="image/svg+xml">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+:root { --teal: #028f99; --teal-d: #04363d; --gold: #ffb300; --bg: #f2f7f7; --card: #fff; --ink: #0b2a30; --muted: #5b7479; --line: #d8e5e6; --ok: #15803d; --warn: #b45309; --bad: #b3261e; --r: 14px; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+.muted { color: var(--muted); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.btn:hover { background: #eef6f6; }
+.btn.pri { background: var(--teal-d); border-color: var(--teal-d); color: #fff; }
+.btn.pri:hover { background: #06505a; }
+.btn.sm { min-height: 32px; padding: 0 10px; font-size: .85rem; border-radius: 8px; }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+input, select { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; }
+label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.err { color: var(--bad); font-weight: 600; min-height: 1.4em; margin: 6px 0 0; }
+
+/* sign-in */
+#login { min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: radial-gradient(80% 50% at 50% -10%, #0fa9b3, #04414a 60%, #021f24); }
+#login form { width: min(400px, 100%); display: grid; gap: 14px; padding: 28px; border-radius: 20px; background: #fff; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+#login img { width: 200px; max-width: 70%; justify-self: center; }
+#login h1 { font-size: 1.25rem; text-align: center; }
+
+/* shell */
+header.bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--teal-d); color: #fff; }
+header.bar img { height: 34px; background: #fff; padding: 4px 8px; border-radius: 8px; }
+header.bar .who { margin-left: auto; text-align: right; font-size: .85rem; line-height: 1.3; }
+header.bar .who b { display: block; }
+header.bar .btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+header.bar .btn:hover { background: rgba(255,255,255,.12); }
+nav.tabs { display: flex; gap: 4px; padding: 0 12px; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav.tabs button { padding: 14px 16px; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+nav.tabs button[aria-selected=true] { color: var(--teal-d); border-color: var(--gold); }
+main { max-width: 1280px; margin: 0 auto; padding: 18px 14px 60px; }
+section.panel { display: grid; gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
+.card h3 { font-size: .95rem; margin-bottom: 10px; }
+
+/* overview */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stat b { display: block; font-size: 1.9rem; line-height: 1.1; color: var(--teal-d); }
+.stat span { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.stat.in b { color: var(--ok); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+svg.chart text { font: 11px system-ui, sans-serif; fill: var(--muted); }
+.empty { padding: 28px 8px; text-align: center; color: var(--muted); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+
+/* registrants */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; align-items: end; }
+.filters .wide { grid-column: span 2; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.tools .grp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { position: sticky; top: 0; background: #eef6f6; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+th button { all: unset; cursor: pointer; }
+th button:hover { color: var(--ink); }
+th[aria-sort] button::after { content: ' ↑'; }
+th[aria-sort=descending] button::after { content: ' ↓'; }
+tr:last-child td { border-bottom: 0; }
+td small { display: block; color: var(--muted); }
+td .code { font-family: ui-monospace, Menlo, monospace; font-size: .78rem; color: var(--muted); }
+tr.more td { background: #f8fbfb; color: var(--muted); }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.badge.ok { background: #dcfce7; color: var(--ok); } .badge.wait { background: #fef3c7; color: var(--warn); } .badge.off { background: #e5e7eb; color: #4b5563; } .badge.bad { background: #fee2e2; color: var(--bad); }
+.acts { display: flex; gap: 6px; flex-wrap: wrap; }
+.pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.pager .grp { display: flex; gap: 6px; align-items: center; }
+.pager select { width: auto; min-height: 34px; }
+
+/* scan */
+.scanbox { display: grid; grid-template-columns: minmax(280px, 480px) 1fr; gap: 16px; align-items: start; }
+@media (max-width: 800px) { .scanbox { grid-template-columns: 1fr; } }
+.cam { position: relative; aspect-ratio: 1; background: #000; border-radius: var(--r); overflow: hidden; display: grid; place-items: center; color: #9fb; }
+.cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam::after { content: ''; position: absolute; inset: 18%; border: 3px solid rgba(255,179,0,.85); border-radius: 18px; pointer-events: none; }
+.result { display: grid; place-items: center; text-align: center; min-height: 190px; padding: 22px; border-radius: var(--r); color: #fff; background: #94a3b8; }
+.result h2 { font-size: 1.7rem; text-transform: uppercase; }
+.result p { margin: 4px 0 0; font-size: 1.1rem; }
+.result[data-s=ok] { background: #15803d; } .result[data-s=already] { background: #b45309; } .result[data-s=invalid] { background: #b3261e; }
+.manual { display: flex; gap: 8px; }
+ul.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .88rem; }
+ul.log li { display: flex; gap: 8px; align-items: center; }
+
+/* dialogs */
+dialog { border: 0; border-radius: 18px; padding: 22px; width: min(480px, 94vw); box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+dialog::backdrop { background: rgba(2,31,36,.6); }
+dialog form { display: grid; gap: 12px; }
+.checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.checks label { display: flex; align-items: center; gap: 6px; font-weight: 500; color: var(--ink); }
+.checks input { width: auto; min-height: 0; }
+.row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
+.dlg-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+/* print / PDF */
+#printArea { display: none; }
+@media print {
+  body > *:not(#printArea) { display: none !important; }
+  #printArea { display: block; padding: 0; background: #fff; }
+  #printArea h1 { font-size: 16px; margin-bottom: 6px; }
+  #printArea table { font-size: 9px; } #printArea th { position: static; }
+  @page { size: landscape; margin: 10mm; }
+}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <form id="loginForm">
+    <img src="/img/logo.svg" alt="AMAS Foundation">
+    <h1>Staff sign-in</h1>
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn pri" type="submit">Sign in</button>
+    <a class="muted" href="/" style="text-align:center">← Back to registration</a>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="bar">
+    <img src="/img/logo.svg" alt="AMAS Foundation">
+    <div class="who"><b id="meName"></b><span id="meRole"></span></div>
+    <button class="btn sm" id="pwBtn" type="button">Password</button>
+    <button class="btn sm" id="logout" type="button">Sign out</button>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+  <main>
+    <section class="panel" id="p-overview" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="charts" id="charts"></div>
+    </section>
+
+    <section class="panel" id="p-registrants" hidden>
+      <div class="card">
+        <form class="filters" id="filters">
+          <label class="wide">Search<input name="q" type="search" placeholder="Name, email, phone, code, church…"></label>
+          <label>Attending<select name="attending"><option value="">All</option><option value="yes">Yes</option><option value="no">No (declined)</option></select></label>
+          <label>Check-in<select name="status"><option value="">Any</option><option value="checked">Visited</option><option value="pending">Not yet arrived</option></select></label>
+          <label>Transport<select name="transport"><option value="">Any</option><option value="yes">Needs transport</option><option value="no">No transport</option></select></label>
+          <label>Age<select name="age"></select></label>
+          <label>Heard from<select name="source"></select></label>
+          <label>Registered from<input name="from" type="date"></label>
+          <label>Registered to<input name="to" type="date"></label>
+          <button class="btn" type="reset" id="resetF">Reset</button>
+        </form>
+      </div>
+      <div class="tools">
+        <div class="grp"><b id="count"></b></div>
+        <div class="grp" id="exports" hidden>
+          <span class="muted">Download:</span>
+          <a class="btn sm" data-fmt="csv" href="#">CSV</a>
+          <a class="btn sm" data-fmt="xlsx" href="#">Excel</a>
+          <a class="btn sm" data-fmt="json" href="#">JSON</a>
+          <button class="btn sm" id="printBtn" type="button">Print / PDF</button>
+        </div>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr id="thead"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="pager">
+        <label style="display:flex;gap:8px;align-items:center;font-weight:500">Rows per page <select id="size"><option>10</option><option selected>25</option><option>50</option><option>100</option></select></label>
+        <div class="grp"><button class="btn sm" id="first" type="button">«</button><button class="btn sm" id="prev" type="button">‹ Prev</button><span id="pageInfo" class="muted"></span><button class="btn sm" id="next" type="button">Next ›</button><button class="btn sm" id="last" type="button">»</button></div>
+      </div>
+    </section>
+
+    <section class="panel" id="p-scan" hidden>
+      <div class="scanbox">
+        <div class="card">
+          <div class="cam" id="cam"><span id="camMsg">Camera is off</span><video id="video" playsinline muted hidden></video></div>
+          <div class="manual" style="margin-top:10px"><button class="btn pri" id="camBtn" type="button">Start camera</button></div>
+          <form class="manual" id="manual" style="margin-top:10px"><input name="code" placeholder="Or type the code: AMAS-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required><button class="btn" type="submit">Check in</button></form>
+          <p class="muted" style="margin:10px 0 0;font-size:.85rem">You can also scan with the phone’s own camera app. If you’re signed in on that phone, the pass page checks the guest in automatically.</p>
+        </div>
+        <div class="card">
+          <div class="result" id="result" data-s=""><div><h2>Ready to scan</h2><p>Point the camera at a pass QR code</p></div></div>
+          <h3 style="margin-top:16px">This session <span class="muted" id="scanCount"></span></h3>
+          <ul class="log" id="log"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="p-team" hidden>
+      <div class="tools"><div class="grp"><b>Team members</b></div><button class="btn pri" id="addUser" type="button">+ Add team member</button></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Name</th><th>Role</th><th>Access</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
+        <tbody id="users"></tbody>
+      </table></div>
+      <p class="muted">Super-admins have full access, including this page. Admins can scan, view, export and manage passes. Scanners can only check people in. Viewers can only look at the numbers and list.</p>
+    </section>
+  </main>
+</div>
+
+<dialog id="userDlg"><form id="userForm" method="dialog">
+  <h2 id="userTitle"></h2>
+  <label>Name<input name="name" required minlength="2"></label>
+  <label>Email<input name="email" type="email" required></label>
+  <label>Role<select name="role"></select></label>
+  <div><div class="muted" style="font-size:.85rem;font-weight:600;margin-bottom:4px">Access</div><div class="checks" id="permChecks"></div></div>
+  <div class="row2"><label>Password<input name="password" type="text" minlength="10" autocomplete="off" placeholder="10+ characters"></label><button class="btn" type="button" id="gen">Generate</button></div>
+  <label class="checks" id="activeRow"><span style="display:flex;gap:6px;align-items:center"><input type="checkbox" name="active" checked> Account is active</span></label>
+  <p class="muted" id="pwHint" style="margin:0;font-size:.85rem"></p>
+  <p class="err" id="userErr" role="alert"></p>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Save</button></div>
+</form></dialog>
+
+<dialog id="pwDlg"><form id="pwForm" method="dialog">
+  <h2>Change your password</h2>
+  <label>Current password<input name="current" type="password" autocomplete="current-password" required></label>
+  <label>New password (10+ characters)<input name="next" type="password" autocomplete="new-password" minlength="10" required></label>
+  <p class="err" id="pwErr" role="alert"></p>
+  <div class="dlg-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Change password</button></div>
+</form></dialog>
+
+<div id="printArea"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const AGES = ['12 & below', '13-20', '21-35', '36-50', '51 & above'];
+const SOURCES = ['WhatsApp', 'Instagram', 'Facebook', 'TikTok', 'YouTube', 'X (Twitter)', 'Friend or family', 'Church', 'Flyer or poster', 'Radio or TV', 'Other'];
+const PERMS = { scan: 'Scan passes', view: 'View registrants', export: 'Download data', manage: 'Undo check-ins, resend passes' };
+const ROLE_PERMS = { 'super-admin': Object.keys(PERMS), admin: Object.keys(PERMS), scanner: ['scan'], viewer: ['view'] };
+const fmtTime = d => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' }) : '';
+let me = null;
+
+async function api(path, { method = 'GET', body } = {}) {
+  const res = await fetch('/api/admin' + path, { method, headers: { 'X-Requested-With': 'amas', ...(body && { 'Content-Type': 'application/json' }) }, body: body && JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && me) { me = null; showLogin('Your session ended. Please sign in again.'); }
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: res.status, data });
+  return data;
+}
+
+/* ---------- sign in ---------- */
+function showLogin(msg = '') { stopCam(); $('#app').hidden = true; $('#login').hidden = false; $('#loginErr').textContent = msg; }
+$('#loginForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try { me = (await api('/login', { method: 'POST', body: { email: f.get('email'), password: f.get('password') } })).user; }
+  catch (err) { return void ($('#loginErr').textContent = err.message); }
+  e.target.reset();
+  const next = new URLSearchParams(location.search).get('next');
+  if (next && /^\/t\/[A-Za-z0-9-]+$/.test(next)) return void (location.href = next);
+  start();
+};
+$('#logout').onclick = async () => { await api('/logout', { method: 'POST' }).catch(() => {}); me = null; showLogin(); };
+
+/* ---------- shell ---------- */
+const can = p => me.role === 'super-admin' || me.perms.includes(p);
+const TABS = () => [['overview', 'Overview', can('view')], ['registrants', 'Registrants', can('view')], ['scan', 'Scan', can('scan')], ['team', 'Team', me.role === 'super-admin']].filter(t => t[2]);
+function start() {
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#meName').textContent = me.name; $('#meRole').textContent = me.role;
+  const tabs = TABS();
+  $('#tabs').innerHTML = tabs.map(([id, label]) => `<button role="tab" data-t="${id}">${label}</button>`).join('');
+  $('#exports').hidden = !can('export');
+  go(tabs.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : tabs[0][0]);
+}
+$('#tabs').onclick = e => { const t = e.target.closest('[data-t]')?.dataset.t; if (t) go(t); };
+let tab, timer;
+function go(t) {
+  tab = t; history.replaceState(null, '', '#' + t);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t));
+  document.querySelectorAll('section.panel').forEach(p => (p.hidden = p.id !== 'p-' + t));
+  if (t !== 'scan') stopCam();
+  clearInterval(timer);
+  ({ overview, registrants: loadRows, scan: () => {}, team: loadUsers })[t]();
+  if (t === 'overview') timer = setInterval(overview, 30000); // live numbers on the night
+}
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.dataset.close !== undefined) d.close(); }));
+
+/* ---------- overview + charts ---------- */
+const C = { teal: '#028f99', gold: '#ffb300', ok: '#15803d', grey: '#d8e5e6' };
+function bars(data, color = C.teal, color2) { // vertical bars; data = [{label, v, v2?}]
+  if (!data.length) return '<p class="empty">Nothing to show yet.</p>';
+  const W = 460, H = 190, L = 28, B = 26, w = (W - L) / data.length, max = Math.max(1, ...data.map(d => d.v));
+  const step = Math.ceil(data.length / 8);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${[0, .5, 1].map(f => `<line x1="${L}" x2="${W}" y1="${(H - B) * (1 - f)}" y2="${(H - B) * (1 - f)}" stroke="${C.grey}"/><text x="${L - 4}" y="${(H - B) * (1 - f) + 4}" text-anchor="end">${Math.round(max * f)}</text>`).join('')}
+    ${data.map((d, i) => { const h = (H - B) * d.v / max, x = L + i * w + w * .15; return `<rect x="${x}" y="${H - B - h}" width="${w * .7}" height="${h}" rx="3" fill="${color}"><title>${esc(d.label)}: ${d.v}</title></rect>${i % step ? '' : `<text x="${x + w * .35}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>`}`; }).join('')}</svg>`;
+}
+function hbars(data) { // horizontal bars with a "visited" overlay
+  if (!data.length) return '<p class="empty">Nothing to show yet.</p>';
+  const max = Math.max(1, ...data.map(d => d.n));
+  return `<div style="display:grid;gap:8px">${data.map(d => `<div><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${esc(d.k)}</span><b>${d.in} / ${d.n}</b></div><div style="height:10px;background:${C.grey};border-radius:6px;overflow:hidden"><div style="height:100%;width:${100 * d.n / max}%;background:${C.teal}"><div style="height:100%;width:${100 * d.in / d.n}%;background:${C.ok}"></div></div></div></div>`).join('')}</div>`;
+}
+function donut(a, b) { // visited vs yet to arrive
+  const tot = a + b, r = 52, c = 2 * Math.PI * r, pct = tot ? Math.round(100 * a / tot) : 0;
+  return `<svg class="chart" viewBox="0 0 200 140" style="max-width:260px;margin:auto" role="img"><g transform="translate(100 70) rotate(-90)"><circle r="${r}" fill="none" stroke="${C.gold}" stroke-width="22"/><circle r="${r}" fill="none" stroke="${C.ok}" stroke-width="22" stroke-dasharray="${c * (tot ? a / tot : 0)} ${c}"/></g><text x="100" y="76" text-anchor="middle" style="font-size:26px;font-weight:700;fill:#0b2a30">${pct}%</text></svg>
+  <div class="legend" style="justify-content:center"><span><i style="background:${C.ok}"></i>Visited ${a}</span><span><i style="background:${C.gold}"></i>Not yet arrived ${b}</span></div>`;
+}
+async function overview() {
+  let s; try { s = await api('/stats'); } catch { return; }
+  const waiting = s.passes - s.checkedIn;
+  $('#stats').innerHTML = [['Registrations', s.registrations, ''], ['Passes issued', s.passes, ''], ['Visited (scanned)', s.checkedIn, 'in'], ['Not yet arrived', waiting, ''], ['Declined', s.declined, ''], ['Need transport', s.riders, '']]
+    .map(([l, n, c]) => `<div class="card stat ${c}"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join('');
+  const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  $('#charts').innerHTML = `
+    <div class="card"><h3>Registrations per day</h3>${bars(s.perDay.map(d => ({ label: day(d.k), v: d.n })))}</div>
+    <div class="card"><h3>Visited vs registered</h3>${donut(s.checkedIn, waiting)}</div>
+    <div class="card"><h3>Check-ins per hour</h3>${bars(s.perHour.map(d => ({ label: d.k.slice(5, 10).replace('-', '/') + ' ' + d.k.slice(11, 13) + 'h', v: d.n })), C.ok)}</div>
+    <div class="card"><h3>By age <span class="muted">(visited / registered)</span></h3>${hbars(AGES.map(k => s.age.find(a => a.k === k)).filter(Boolean))}</div>
+    <div class="card"><h3>Where they heard about us <span class="muted">(visited / registered)</span></h3>${hbars(s.source)}</div>`;
+}
+
+/* ---------- registrants ---------- */
+$('#filters [name=age]').innerHTML = '<option value="">Any</option>' + AGES.map(a => `<option>${esc(a)}</option>`).join('');
+$('#filters [name=source]').innerHTML = '<option value="">Any</option>' + SOURCES.map(a => `<option>${esc(a)}</option>`).join('');
+const COLS = [['name', 'Name'], ['email', 'Contact'], ['ageRange', 'Age'], ['heardFrom', 'Heard from'], ['church', 'Church'], ['attending', 'Status'], ['createdAt', 'Registered'], [null, '']];
+const Q = { page: 1, sort: 'createdAt', dir: 'desc' };
+const query = (extra = {}) => new URLSearchParams(Object.entries({ ...Object.fromEntries(new FormData($('#filters'))), sort: Q.sort, dir: Q.dir, ...extra }).filter(([, v]) => v !== '')).toString();
+function head() {
+  $('#thead').innerHTML = COLS.map(([k, l]) => k ? `<th ${Q.sort === k ? `aria-sort="${Q.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}><button data-s="${k}" type="button">${l}</button></th>` : '<th></th>').join('');
+}
+$('#thead').onclick = e => {
+  const k = e.target.dataset.s; if (!k) return;
+  Q.dir = Q.sort === k && Q.dir === 'asc' ? 'desc' : 'asc'; Q.sort = k; Q.page = 1; loadRows();
+};
+let debounce;
+$('#filters').oninput = () => { clearTimeout(debounce); debounce = setTimeout(() => { Q.page = 1; loadRows(); }, 250); };
+$('#filters').onreset = () => setTimeout(() => { Q.page = 1; loadRows(); });
+$('#filters').onsubmit = e => e.preventDefault();
+$('#size').onchange = () => { Q.page = 1; loadRows(); };
+$('#first').onclick = () => { Q.page = 1; loadRows(); };
+$('#prev').onclick = () => { Q.page--; loadRows(); };
+$('#next').onclick = () => { Q.page++; loadRows(); };
+$('#last').onclick = () => { Q.page = 1e9; loadRows(); };
+
+const statusBadge = d => !d.attending ? '<span class="badge off">Declined</span>' : d.checkedInAt ? `<span class="badge ok">Visited</span><small>${fmtTime(d.checkedInAt)}${d.checkedInBy ? ` · ${esc(d.checkedInBy)}` : ''}</small>` : '<span class="badge wait">Not yet arrived</span>';
+async function loadRows() {
+  head();
+  let r; try { r = await api('/registrations?' + query({ page: Q.page, size: $('#size').value })); } catch (e) { return void ($('#count').textContent = e.message); }
+  Q.page = r.page;
+  $('#count').textContent = `${r.total.toLocaleString()} ${r.total === 1 ? 'person' : 'people'}`;
+  $('#pageInfo').textContent = `Page ${r.page} of ${r.pages}`;
+  $('#first').disabled = $('#prev').disabled = r.page <= 1; $('#next').disabled = $('#last').disabled = r.page >= r.pages;
+  $('#rows').innerHTML = r.rows.length ? r.rows.map(d => `<tr data-c="${esc(d.code)}">
+    <td><b>${esc(d.name)}</b><small class="code">${esc(d.code)}</small></td>
+    <td>${esc(d.email)}<small>${esc(d.phone)}</small></td>
+    <td>${esc(d.ageRange)}</td><td>${esc(d.heardFrom)}${d.heardFromOther ? `<small>${esc(d.heardFromOther)}</small>` : ''}</td>
+    <td>${esc(d.church)}${d.transport ? `<small>🚌 ${esc(d.pickup)}</small>` : ''}</td>
+    <td>${statusBadge(d)}</td><td>${fmtTime(d.createdAt)}</td>
+    <td><div class="acts"><button class="btn sm" data-a="more" type="button">Details</button>${d.attending && !d.checkedInAt && can('scan') ? '<button class="btn sm pri" data-a="in" type="button">Check in</button>' : ''}${d.checkedInAt && can('manage') ? '<button class="btn sm danger" data-a="undo" type="button">Undo</button>' : ''}${d.attending && can('manage') ? '<button class="btn sm" data-a="resend" type="button">Resend pass</button>' : ''}</div></td></tr>
+    <tr class="more" hidden><td colspan="8"><b>Needs help with:</b> ${esc(d.assistance) || '—'}<br><b>Prayer request:</b> ${esc(d.prayer) || '—'}<br><b>Wants updates:</b> ${d.updates ? 'yes' : 'no'}${d.emailError ? `<br><b class="err">Email failed:</b> ${esc(d.emailError)}` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">No one matches these filters.</td></tr>';
+  const qs = query();
+  document.querySelectorAll('#exports a').forEach(a => (a.href = `/api/admin/export?format=${a.dataset.fmt}&${qs}`));
+}
+$('#rows').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const tr = b.closest('tr'), code = tr.dataset.c;
+  if (b.dataset.a === 'more') return void (tr.nextElementSibling.hidden = !tr.nextElementSibling.hidden);
+  b.disabled = true;
+  try {
+    if (b.dataset.a === 'in') await fetch(`/api/tickets/${code}/checkin`, { method: 'POST', headers: { 'X-Requested-With': 'amas' } }).then(r => r.ok || r.status === 409 || Promise.reject(new Error('Could not check in.')));
+    if (b.dataset.a === 'undo') { if (!confirm('Undo this check-in? The pass will work again.')) return void (b.disabled = false); await api(`/registrations/${code}/undo-checkin`, { method: 'POST' }); }
+    if (b.dataset.a === 'resend') { const r = await api(`/registrations/${code}/resend`, { method: 'POST' }); alert(r.emailed ? 'Pass emailed.' : 'The email could not be sent. Check the address.'); }
+  } catch (err) { alert(err.message); }
+  loadRows();
+};
+$('#printBtn').onclick = async () => {
+  const rows = await (await fetch('/api/admin/export?format=json&' + query())).json();
+  $('#printArea').innerHTML = `<h1>N.O.P.A.W 2.0 · Registrants (${rows.length}) · ${new Date().toLocaleString('en-GB')}</h1><table><thead><tr>${['Name', 'Email', 'Phone', 'Age', 'Heard from', 'Church', 'Transport', 'Code', 'Registered', 'Visited'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(d => `<tr>${[d.name, d.email, d.phone, d.ageRange, d.heardFrom, d.church, d.transport ? d.pickup : '', d.code, fmtTime(d.createdAt), d.attending ? fmtTime(d.checkedInAt) || 'no' : 'declined'].map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  print();
+};
+
+/* ---------- scanner ---------- */
+let stream, scanning, lastCode = '', lastAt = 0, scans = 0;
+const log = $('#log');
+async function checkCode(raw) {
+  const code = (String(raw).match(/AMAS-[A-Z2-9]{4}-[A-Z2-9]{4}/i) || [])[0]?.toUpperCase();
+  if (!code) return show('invalid', 'Not an AMAS pass', 'This isn’t one of our QR codes.');
+  const res = await fetch(`/api/tickets/${code}/checkin`, { method: 'POST', headers: { 'X-Requested-With': 'amas' } });
+  if (res.status === 401) { me = null; return showLogin('Your session ended. Please sign in again.'); }
+  const r = await res.json().catch(() => ({}));
+  if (res.status === 403) return show('invalid', 'Not allowed', 'Your account can’t scan passes.');
+  if (r.status === 'checked-in') show('ok', 'Valid · Access granted', r.name, [r.ageRange && `Age ${r.ageRange}`, code].filter(Boolean).join(' · '));
+  else if (r.status === 'already') show('already', 'Already used', r.name, `First scanned ${fmtTime(r.checkedInAt)}${r.checkedInBy ? ` by ${r.checkedInBy}` : ''}`);
+  else show('invalid', 'Not a valid pass', 'No registration matches this code.');
+}
+function show(s, title, who = '', meta = '') {
+  $('#result').dataset.s = s;
+  $('#result').innerHTML = `<div><h2>${esc(title)}</h2><p><b>${esc(who)}</b></p><p>${esc(meta)}</p></div>`;
+  const li = document.createElement('li');
+  li.innerHTML = `<span class="badge ${{ ok: 'ok', already: 'wait', invalid: 'bad' }[s]}">${{ ok: 'Granted', already: 'Used', invalid: 'Invalid' }[s]}</span> ${esc(who || title)} <small class="muted">${new Date().toLocaleTimeString('en-GB')}</small>`;
+  log.prepend(li); if (s === 'ok') $('#scanCount').textContent = `· ${++scans} checked in`;
+  if (navigator.vibrate) navigator.vibrate(s === 'ok' ? 80 : [80, 60, 80]);
+}
+$('#manual').onsubmit = async e => { e.preventDefault(); await checkCode(e.target.code.value); e.target.reset(); };
+async function startCam() {
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
+  catch { return void ($('#camMsg').textContent = 'Camera blocked. Allow camera access, or type the code instead.'); }
+  const v = $('#video'); v.srcObject = stream; v.hidden = false; await v.play();
+  $('#camBtn').textContent = 'Stop camera'; scanning = true;
+  const detector = 'BarcodeDetector' in window ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+  if (!detector && !window.jsQR) await new Promise(ok => document.head.append(Object.assign(document.createElement('script'), { src: '/vendor/jsQR.js', onload: ok })));
+  const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+  (async function tick() {
+    if (!scanning) return;
+    let val = '';
+    try {
+      if (v.readyState >= 2) {
+        if (detector) val = (await detector.detect(v))[0]?.rawValue || '';
+        else { cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0); val = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height)?.data || ''; }
+      }
+    } catch {}
+    if (val && (val !== lastCode || Date.now() - lastAt > 4000)) { lastCode = val; lastAt = Date.now(); await checkCode(val); await new Promise(r => setTimeout(r, 1500)); }
+    setTimeout(tick, 150);
+  })();
+}
+function stopCam() {
+  scanning = false; stream?.getTracks().forEach(t => t.stop()); stream = null;
+  $('#video').hidden = true; $('#camBtn').textContent = 'Start camera'; $('#camMsg').textContent = 'Camera is off';
+}
+$('#camBtn').onclick = () => (scanning ? stopCam() : startCam());
+
+/* ---------- team ---------- */
+let users = [];
+async function loadUsers() {
+  try { users = (await api('/users')).users; } catch { return; }
+  $('#users').innerHTML = users.map(u => `<tr data-id="${u.id}"><td><b>${esc(u.name)}</b><small>${esc(u.email)}</small></td><td>${esc(u.role)}</td><td>${u.perms.map(p => esc(PERMS[p])).join(', ')}</td><td><span class="badge ${u.active ? 'ok' : 'off'}">${u.active ? 'Active' : 'Disabled'}</span></td><td>${fmtTime(u.lastLoginAt) || '—'}</td><td><div class="acts"><button class="btn sm" data-a="edit" type="button">Edit</button>${u.id !== me.id ? '<button class="btn sm danger" data-a="del" type="button">Remove</button>' : ''}</div></td></tr>`).join('');
+}
+const dlg = $('#userDlg'), uf = $('#userForm');
+uf.role.innerHTML = Object.keys(ROLE_PERMS).map(r => `<option>${r}</option>`).join('');
+$('#permChecks').innerHTML = Object.entries(PERMS).map(([k, l]) => `<label><input type="checkbox" name="perm" value="${k}"> ${l}</label>`).join('');
+const setPerms = list => uf.querySelectorAll('[name=perm]').forEach(c => { c.checked = list.includes(c.value); });
+const lockPerms = () => uf.querySelectorAll('[name=perm]').forEach(c => { c.disabled = uf.role.value === 'super-admin'; });
+uf.role.onchange = () => { setPerms(ROLE_PERMS[uf.role.value]); lockPerms(); };
+$('#gen').onclick = () => { uf.password.value = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b % 54]).join(''); };
+let editing = null;
+function openUser(u) {
+  editing = u; uf.reset(); $('#userErr').textContent = '';
+  $('#userTitle').textContent = u ? 'Edit team member' : 'Add team member';
+  uf.name.value = u?.name ?? ''; uf.email.value = u?.email ?? ''; uf.email.disabled = !!u;
+  uf.role.value = u?.role ?? 'scanner'; uf.role.disabled = u?.id === me.id;
+  setPerms(u?.perms ?? ROLE_PERMS.scanner); lockPerms();
+  uf.password.required = !u; uf.active.checked = u?.active ?? true; $('#activeRow').hidden = !u || u.id === me.id;
+  $('#pwHint').textContent = u ? 'Leave the password empty to keep it. Setting one signs them out everywhere.' : 'Share this password with them privately. They can change it after signing in.';
+  dlg.showModal();
+}
+$('#addUser').onclick = () => openUser(null);
+$('#users').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const u = users.find(x => x.id === b.closest('tr').dataset.id);
+  if (b.dataset.a === 'edit') return openUser(u);
+  if (!confirm(`Remove ${u.name}? They lose access immediately.`)) return;
+  try { await api('/users/' + u.id, { method: 'DELETE' }); } catch (err) { alert(err.message); }
+  loadUsers();
+};
+uf.onsubmit = async e => {
+  e.preventDefault();
+  const body = { name: uf.name.value, role: uf.role.value, perms: [...uf.querySelectorAll('[name=perm]:checked')].map(c => c.value) };
+  if (uf.password.value) body.password = uf.password.value;
+  try {
+    if (editing) { body.active = uf.active.checked; await api('/users/' + editing.id, { method: 'PATCH', body }); }
+    else await api('/users', { method: 'POST', body: { ...body, email: uf.email.value } });
+  } catch (err) { return void ($('#userErr').textContent = err.message); }
+  dlg.close(); loadUsers();
+};
+
+/* ---------- own password ---------- */
+$('#pwBtn').onclick = () => { $('#pwForm').reset(); $('#pwErr').textContent = ''; $('#pwDlg').showModal(); };
+$('#pwForm').onsubmit = async e => {
+  e.preventDefault();
+  try { await api('/password', { method: 'POST', body: { current: e.target.current.value, next: e.target.next.value } }); }
+  catch (err) { return void ($('#pwErr').textContent = err.message); }
+  $('#pwDlg').close(); alert('Password changed.');
+};
+
+/* ---------- boot ---------- */
+(async () => {
+  try { me = (await (await fetch('/api/admin/me')).json()).user; } catch {}
+  me ? start() : showLogin();
+})();
+</script>
+</body>
+</html>

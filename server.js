@@ -1,16 +1,18 @@
 import express from 'express';
-import { MongoClient } from 'mongodb';
+import { MongoClient, ObjectId } from 'mongodb';
 import QRCode from 'qrcode';
 import nodemailer from 'nodemailer';
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { crc32, deflateRawSync } from 'node:zlib';
 import { join } from 'node:path';
 import { Resolver } from 'node:dns/promises';
+import { mountAdmin } from './admin.js';
 
 const env = process.env;
 const PORT = env.PORT || 3000;
 // Never taken from the Host header (it ends up in emails). On Vercel it defaults to the production domain.
 const BASE_URL = (env.BASE_URL || (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : `http://localhost:${PORT}`)).replace(/\/+$/, '');
-const STAFF_KEY = env.STAFF_KEY || (env.VERCEL ? '' : randomBytes(6).toString('base64url')); // serverless instances can't share a random key
 const PUBLIC = join(import.meta.dirname, 'public');
 
 // Keep in sync with the chips in public/index.html
@@ -52,8 +54,6 @@ const ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I, easy to read out 
 const newCode = () => 'AMAS-' + Array.from({ length: 8 }, (_, i) => (i === 4 ? '-' : '') + ABC[randomInt(ABC.length)]).join('');
 const passUrl = code => `${BASE_URL}/t/${code}`;
 const QR = { width: 600, margin: 2, color: { dark: '#06343B', light: '#FFFFFF' } };
-const sha = s => createHash('sha256').update(String(s)).digest();
-const isStaff = key => !!key && !!STAFF_KEY && timingSafeEqual(sha(key), sha(STAFF_KEY));
 const PUBLIC_FIELDS = { projection: { _id: 0, name: 1, code: 1, ageRange: 1, checkedInAt: 1 } };
 
 // One format per number: Nigerian numbers (0803…, 803…, 234803…, +2340803…) become +234XXXXXXXXXX; foreign ones keep their +country code
@@ -133,6 +133,7 @@ app.use(express.json({ limit: '20kb' }));
 
 // Locally Express serves the pages; on Vercel the CDN serves public/ and vercel.json rewrites /t/:code
 app.get('/t/:code', (req, res) => res.sendFile(join(PUBLIC, 'ticket.html')));
+app.get('/admin', (req, res) => res.sendFile(join(PUBLIC, 'admin.html')));
 app.use(express.static(PUBLIC));
 
 app.post('/api/register', async (req, res) => {
@@ -197,27 +198,12 @@ app.get('/api/tickets/:code', async (req, res) => {
   res.json({ ...t, qr: await QRCode.toDataURL(passUrl(t.code), QR) });
 });
 
-// Staff scan a pass → this marks it used, once. A second scan reports when it was first used.
-app.post('/api/tickets/:code/checkin', async (req, res) => {
-  if (!isStaff(req.get('x-staff-key'))) return res.status(401).json({ error: 'Wrong staff key.' });
-  const code = req.params.code.toUpperCase();
-  const t = await regs.findOneAndUpdate(
-    { code, attending: true, checkedInAt: null },
-    { $set: { checkedInAt: new Date() } },
-    { ...PUBLIC_FIELDS, returnDocument: 'after' },
-  );
-  if (t) return res.json({ status: 'checked-in', ...t });
-  const prev = await regs.findOne({ code, attending: true }, PUBLIC_FIELDS);
-  if (!prev) return res.status(404).json({ status: 'invalid', error: 'No pass with this code.' });
-  res.status(409).json({ status: 'already', ...prev });
-});
-
+await mountAdmin(app, { mongo, regs, env, secure: !!env.VERCEL || BASE_URL.startsWith('https:'), sendTicket, AGE_RANGES, SOURCES });
 app.use((err, req, res, next) => {
   if (!err.status) console.error(err);
   res.status(err.status || 500).json({ error: err.status ? 'Invalid request.' : 'Something went wrong. Please try again.' });
 });
 
-if (!env.STAFF_KEY && STAFF_KEY) console.log(`🔑 STAFF_KEY not set, so this run's staff key is: ${STAFF_KEY}`);
 if (!env.VERCEL) app.listen(PORT, err => {
   if (err) throw err;
   console.log(`🎶 Registration open at ${BASE_URL}`);

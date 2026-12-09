@@ -4,6 +4,7 @@
   "routes": [
     { "src": "/", "dest": "/index.html" },
     { "src": "/t/[^/]+", "dest": "/ticket.html" },
+    { "src": "/admin", "dest": "/admin.html" },
     { "src": "/favicon.ico", "dest": "/img/logo-mark.svg" }
   ]
 }

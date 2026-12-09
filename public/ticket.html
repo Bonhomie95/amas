@@ -80,7 +80,7 @@
 <footer class="foot">
   <b>AMAS Foundation</b>
   <p>Impacting life since 2009</p>
-  <button class="linkish" id="staff" type="button">Staff check-in</button>
+  <a class="linkish" id="staff" href="#">Staff login</a>
 </footer>
 
 <div class="scan" id="scan" role="alertdialog" aria-modal="true" aria-labelledby="scan-title" hidden>
@@ -90,7 +90,7 @@
     <p class="who" id="scan-who"></p>
     <p id="scan-meta"></p>
     <button type="button" id="scan-close">Done</button>
-    <p>Scan the next pass with your camera.</p>
+    <p>Scan the next pass, or open the dashboard scanner.</p>
   </div>
 </div>
 
@@ -98,10 +98,8 @@
 const $ = id => document.getElementById(id);
 const code = decodeURIComponent(location.pathname.split('/').pop());
 const ICONS = '/img/icons.svg#';
-const staffKey = {
-  get: () => { try { return localStorage.getItem('amas:staff'); } catch { return null; } },
-  set: v => { try { v ? localStorage.setItem('amas:staff', v) : localStorage.removeItem('amas:staff'); } catch {} },
-};
+let scanner = false; // true when a signed-in staff member with the "scan" permission opened this page
+const HDR = { 'X-Requested-With': 'amas' };
 const when = d => new Date(d).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
 const age = r => (r ? `Age ${r.replace('-', '–')}` : '');
 
@@ -114,6 +112,7 @@ $('share').onclick = e => {
 };
 
 async function main() {
+  try { const me = (await (await fetch('/api/admin/me')).json()).user; scanner = !!me?.perms.includes('scan'); staffLabel(me); } catch { staffLabel(); }
   let t;
   try {
     const res = await fetch(`/api/tickets/${encodeURIComponent(code)}`);
@@ -132,7 +131,7 @@ async function main() {
   stamp(t.checkedInAt);
   document.title = `${t.name.split(' ')[0]}’s pass · N.O.P.A.W 2.0`;
   if (new URLSearchParams(location.search).has('new')) celebrate(t);
-  if (staffKey.get()) checkIn();
+  if (scanner) checkIn();
 }
 
 function missing(title, text) {
@@ -140,7 +139,7 @@ function missing(title, text) {
   if (title) {
     $('missing').querySelector('h1').textContent = title;
     $('missing').querySelector('p').textContent = text;
-  } else if (staffKey.get()) showScan('invalid', {});
+  } else if (scanner) showScan('invalid', {});
   $('missing').hidden = false;
 }
 
@@ -177,16 +176,12 @@ function celebrate(t) {
   setTimeout(() => box.remove(), 5000);
 }
 
-// ---- door staff: scanning a pass on a device in staff mode checks it in
+// ---- door staff: opening a pass while signed in as staff checks it in (once)
 async function checkIn() {
   try {
-    const res = await fetch(`/api/tickets/${encodeURIComponent(code)}/checkin`, { method: 'POST', headers: { 'X-Staff-Key': staffKey.get() } });
+    const res = await fetch(`/api/tickets/${encodeURIComponent(code)}/checkin`, { method: 'POST', headers: HDR });
+    if (res.status === 401 || res.status === 403) return alert('Your staff session has ended. Sign in again from “Staff login” at the bottom.');
     const r = await res.json();
-    if (res.status === 401) {
-      staffKey.set(null);
-      staffLabel();
-      return alert('That staff key is not right. Tap “Staff check-in” at the bottom to try again.');
-    }
     showScan({ 'checked-in': 'ok', already: 'already' }[r.status] || 'invalid', r);
     stamp(r.checkedInAt);
   } catch {
@@ -194,30 +189,24 @@ async function checkIn() {
   }
 }
 
-const SCAN = { ok: ['ok', 'Welcome in!'], already: ['warn', 'Already used'], invalid: ['bad', 'Not a valid pass'] };
+const SCAN = { ok: ['ok', 'Valid · Access granted'], already: ['warn', 'Already used'], invalid: ['bad', 'Not a valid pass'] };
 function showScan(state, r) {
   const [icon, title] = SCAN[state];
   $('scan').dataset.s = state;
   $('scan-ico').setAttribute('href', ICONS + icon);
   $('scan-title').textContent = title;
   $('scan-who').textContent = r.name || '';
-  $('scan-meta').textContent = state === 'already' ? `First scanned ${when(r.checkedInAt)}` : state === 'ok' ? age(r.ageRange) : 'No registration matches this code.';
+  $('scan-meta').textContent = state === 'already' ? `First scanned ${when(r.checkedInAt)}${r.checkedInBy ? ` by ${r.checkedInBy}` : ''}` : state === 'ok' ? age(r.ageRange) : 'No registration matches this code.';
   $('scan').hidden = false;
   $('scan-close').focus();
 }
 $('scan-close').onclick = () => { $('scan').hidden = true; };
 
-function staffLabel() { $('staff').textContent = staffKey.get() ? 'Staff mode is on · turn off' : 'Staff check-in'; }
-$('staff').onclick = () => {
-  if (staffKey.get()) return staffKey.set(null), staffLabel();
-  const key = prompt('Staff key (from the event team):');
-  if (!key?.trim()) return;
-  staffKey.set(key.trim());
-  staffLabel();
-  checkIn();
-};
-
-staffLabel();
+function staffLabel(me) {
+  const a = $('staff');
+  a.textContent = me ? `Signed in as ${me.name} · Dashboard` : 'Staff login';
+  a.href = me ? '/admin' : `/admin?next=${encodeURIComponent(location.pathname)}`;
+}
 main();
 </script>
 </body>

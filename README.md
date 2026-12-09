@@ -19,17 +19,34 @@ The terminal prints a preview link for each email, and the pass page shows an "O
 | URL | What it is |
 | --- | --- |
 | `/` | Registration page |
-| `/t/<code>` | A person's pass. The QR code points here. |
+| `/t/<code>` | A person's pass. The QR code points here. Signed-in staff who open it check the guest in. |
+| `/admin` | Staff sign-in and dashboard |
 | `/nopaw.ics` | Calendar invite |
+
+## Staff, roles and the dashboard
+
+Staff sign in at **/admin** with an email and password. The first **super-admin** comes from `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` (created once, at startup, if none exists; locally one is made for you and printed once in the terminal). Everyone else is added by a super-admin in the **Team** tab.
+
+| Role | Can do |
+| --- | --- |
+| `super-admin` | Everything, including creating, editing, disabling and removing team members |
+| `admin` | Scan, view registrants and charts, download data, undo check-ins, resend passes |
+| `scanner` | Scan passes only |
+| `viewer` | View registrants and charts only |
+
+The checkboxes in the Team form can fine-tune any role except super-admin: `scan`, `view`, `export`, `manage` (undo check-ins, resend passes). Passwords are hashed (scrypt), five wrong passwords lock an account for 15 minutes, sessions last 12 hours, and changing a role or password signs that person out everywhere.
+
+The dashboard has **Overview** (totals, registrations per day, check-ins per hour, visited vs registered, age and source), **Registrants** (search, filters, sorting, pagination, download as CSV / Excel / JSON, Print / PDF), **Scan** and **Team**.
 
 ## At the door
 
-1. On each staff phone, open the site, tap **Staff check-in** at the bottom of any pass page and enter the `STAFF_KEY`. You only do this once per phone.
-2. Scan the attendee's QR with the phone camera. The pass opens full screen:
-   - green **Welcome in!**
-   - amber **Already used**, with the time it was first scanned
+1. Staff sign in once on their phone at `/admin` (12-hour session).
+2. Either use **Scan → Start camera** in the dashboard, or scan the attendee's QR with the phone's camera app. The pass opens full screen:
+   - green **Valid · Access granted**
+   - amber **Already used**, with the time and who first scanned it
    - red **Not a valid pass**
-3. If the attendee's phone is dead, type the code printed under their QR: `<your-site>/t/AMAS-XXXX-XXXX`.
+3. A pass works **once**: the check-in is atomic, so two simultaneous scans can't both get in. Anyone who isn't signed in as staff just sees the pass; nothing is checked in.
+4. If the attendee's phone is dead, type the code printed under their QR into the **Scan** tab. A mistaken check-in can be undone from **Registrants** (needs `manage`).
 
 ## Live on Vercel
 
@@ -44,7 +61,8 @@ Production: **https://amas-nopaw.vercel.app**. The Vercel project `amas-nopaw` d
 | `SMTP_HOST`, `SMTP_PORT` | The AWS SES Mail Manager ingress endpoint, `587` (already set) |
 | `SMTP_USER`, `SMTP_PASS` | The ingress point ID (`inp-…`) and its password |
 | `MAIL_FROM`, `MAIL_FROM_NAME` | `alerts@envelock.org`, `AMAS Foundation` (already set). AWS must be allowed to send from that address. |
-| `STAFF_KEY` | A long passphrase for door staff |
+| `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` | Creates the first super-admin on the next start (only if none exists). Remove the password afterwards if you like. |
+| `SESSION_SECRET` | A long random string that signs login cookies (`openssl rand -hex 32`). Without it staff login is switched off; registration still works. |
 | `BASE_URL` | Optional. It defaults to the production domain, so only set it if you add a custom domain. |
 
 In production the server refuses to start without `MONGODB_URI`, and it never falls back to the test inbox, so a missing email setting shows up as an error rather than lost emails.
@@ -63,7 +81,7 @@ In production the server refuses to start without `MONGODB_URI`, and it never fa
 ## The data
 
 Everything is in `amas.registrations`, one document per person:
-`name, email, phone, ageRange, heardFrom, heardFromOther, attending, transport, pickup, church, assistance, prayer, updates, inbox, nameKey, code, createdAt, emailedAt, emailError, checkedInAt`.
+`name, email, phone, ageRange, heardFrom, heardFromOther, attending, transport, pickup, church, assistance, prayer, updates, inbox, nameKey, code, createdAt, emailedAt, emailError, checkedInAt, checkedInBy`.
 
 - Browse or export it with MongoDB Compass (Export → CSV), or from the command line:
 
