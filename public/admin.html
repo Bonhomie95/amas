@@ -6,30 +6,36 @@
 <title>Dashboard · N.O.P.A.W 2.0 · AMAS Foundation</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#04363d">
+<script>document.documentElement.dataset.theme = localStorage.getItem("amas:theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
 <link rel="icon" href="/img/logo-mark.svg" type="image/svg+xml">
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-:root { --teal: #028f99; --teal-d: #04363d; --gold: #ffb300; --bg: #f2f7f7; --card: #fff; --ink: #0b2a30; --muted: #5b7479; --line: #d8e5e6; --ok: #15803d; --warn: #b45309; --bad: #b3261e; --r: 14px; }
-body { margin: 0; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+:root { --teal: #028f99; --teal-d: #04363d; --gold: #ffb300; --bg: #f2f7f7; --card: #fff; --ink: #0b2a30; --muted: #5b7479; --line: #d8e5e6; --ok: #15803d; --warn: #b45309; --bad: #b3261e; --soft: #eef6f6; --soft2: #f8fbfb; --head: #04363d; --pri-bg: #04363d; --pri-fg: #fff; --r: 14px; --ease: cubic-bezier(.2, .8, .2, 1); color-scheme: light; }
+:root[data-theme=dark] { --teal: #2cc4cf; --bg: #061619; --card: #0e2a30; --ink: #e6f3f4; --muted: #93b3b7; --line: #1f4249; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --soft: #133a42; --soft2: #0b2328; --head: #7fe3ea; --pri-bg: #2cc4cf; --pri-fg: #04363d; color-scheme: dark; }
+body, .card, .btn, input, select, th, td, nav.tabs, .tablewrap, dialog { transition: background-color .25s, color .25s, border-color .25s; }
+body { margin: 0; -webkit-tap-highlight-color: transparent; font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--ink); background: var(--bg); }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 h1, h2, h3 { margin: 0; line-height: 1.25; }
 .muted { color: var(--muted); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.btn:hover { background: #eef6f6; }
-.btn.pri { background: var(--teal-d); border-color: var(--teal-d); color: #fff; }
-.btn.pri:hover { background: #06505a; }
+.btn:active { transform: scale(.97); }
+a.btn { color: inherit; }
+#login img { padding: 8px 12px; border-radius: 12px; background: #fff; }
+.btn { transition: transform .12s, background-color .25s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); cursor: pointer; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.btn:hover { background: var(--soft); }
+.btn.pri { background: var(--pri-bg); border-color: var(--pri-bg); color: var(--pri-fg); }
+.btn.pri:hover { background: var(--pri-bg); filter: brightness(1.15); }
 .btn.sm { min-height: 32px; padding: 0 10px; font-size: .85rem; border-radius: 8px; }
 .btn.danger { color: var(--bad); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-input, select { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; }
+input, select { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); width: 100%; }
 label { display: grid; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--muted); }
 .err { color: var(--bad); font-weight: 600; min-height: 1.4em; margin: 6px 0 0; }
 
 /* sign-in */
 #login { min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: radial-gradient(80% 50% at 50% -10%, #0fa9b3, #04414a 60%, #021f24); }
-#login form { width: min(400px, 100%); display: grid; gap: 14px; padding: 28px; border-radius: 20px; background: #fff; box-shadow: 0 30px 60px rgba(0,0,0,.35); }
+#login form { width: min(400px, 100%); display: grid; gap: 14px; padding: 28px; border-radius: 20px; background: var(--card); box-shadow: 0 30px 60px rgba(0,0,0,.35); }
 #login img { width: 200px; max-width: 70%; justify-self: center; }
 #login h1 { font-size: 1.25rem; text-align: center; }
 
@@ -40,9 +46,9 @@ header.bar .who { margin-left: auto; text-align: right; font-size: .85rem; line-
 header.bar .who b { display: block; }
 header.bar .btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
 header.bar .btn:hover { background: rgba(255,255,255,.12); }
-nav.tabs { display: flex; gap: 4px; padding: 0 12px; background: #fff; border-bottom: 1px solid var(--line); overflow-x: auto; }
-nav.tabs button { padding: 14px 16px; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
-nav.tabs button[aria-selected=true] { color: var(--teal-d); border-color: var(--gold); }
+nav.tabs { display: flex; gap: 4px; padding: 0 12px; background: var(--card); border-bottom: 1px solid var(--line); overflow-x: auto; }
+nav.tabs button { display: flex; align-items: center; gap: 7px; transition: color .2s, border-color .2s; padding: 14px 16px; border: 0; border-bottom: 3px solid transparent; background: none; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+nav.tabs button[aria-selected=true] { color: var(--head); border-color: var(--gold); }
 main { max-width: 1280px; margin: 0 auto; padding: 18px 14px 60px; }
 section.panel { display: grid; gap: 16px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; }
@@ -50,7 +56,7 @@ section.panel { display: grid; gap: 16px; }
 
 /* overview */
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-.stat b { display: block; font-size: 1.9rem; line-height: 1.1; color: var(--teal-d); }
+.stat b { display: block; font-size: 1.9rem; line-height: 1.1; color: var(--head); font-variant-numeric: tabular-nums; }
 .stat span { font-size: .8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .stat.in b { color: var(--ok); }
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; }
@@ -65,10 +71,10 @@ svg.chart text { font: 11px system-ui, sans-serif; fill: var(--muted); }
 .filters .wide { grid-column: span 2; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
 .tools .grp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
 table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { position: sticky; top: 0; background: #eef6f6; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
+th { position: sticky; top: 0; background: var(--soft); font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); white-space: nowrap; }
 th button { all: unset; cursor: pointer; }
 th button:hover { color: var(--ink); }
 th[aria-sort] button::after { content: ' ↑'; }
@@ -76,9 +82,12 @@ th[aria-sort=descending] button::after { content: ' ↓'; }
 tr:last-child td { border-bottom: 0; }
 td small { display: block; color: var(--muted); }
 td .code { font-family: ui-monospace, Menlo, monospace; font-size: .78rem; color: var(--muted); }
-tr.more td { background: #f8fbfb; color: var(--muted); }
+tr.more td { background: var(--soft2); color: var(--muted); }
 .badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
-.badge.ok { background: #dcfce7; color: var(--ok); } .badge.wait { background: #fef3c7; color: var(--warn); } .badge.off { background: #e5e7eb; color: #4b5563; } .badge.bad { background: #fee2e2; color: var(--bad); }
+.badge.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.badge.wait { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.badge.off { background: color-mix(in srgb, var(--muted) 20%, transparent); color: var(--muted); }
+.badge.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
 .acts { display: flex; gap: 6px; flex-wrap: wrap; }
 .pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .pager .grp { display: flex; gap: 6px; align-items: center; }
@@ -108,9 +117,80 @@ dialog form { display: grid; gap: 12px; }
 .row2 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; }
 .dlg-actions { display: flex; gap: 8px; justify-content: flex-end; }
 
+
+/* ---------- motion ---------- */
+@keyframes up { from { opacity: 0; transform: translateY(10px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: scale(.94); } }
+@keyframes grow { from { transform: scaleY(0); } }
+@keyframes growx { from { transform: scaleX(0); } }
+@keyframes dash { from { stroke-dasharray: 0 var(--c); } }
+@keyframes shimmer { to { background-position: -200% 0; } }
+@keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
+@keyframes pulse { 50% { opacity: .35; } }
+section.panel:not([hidden]) { animation: up .35s var(--ease); }
+.anim .stats .card { animation: up .45s var(--ease) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.anim .charts .card { animation: up .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.anim .gbar { transform-box: fill-box; transform-origin: bottom; animation: grow .7s var(--ease) both; animation-delay: calc(var(--i, 0) * 25ms); }
+.anim .hbar { transform-origin: left; animation: growx .8s var(--ease) both; }
+.anim .dseg { animation: dash 1s var(--ease) both; }
+#rows tr:not(.more), #arows tr, #users tr { animation: up .3s var(--ease) both; animation-delay: calc(var(--i, 0) * 18ms); }
+tbody.loading { opacity: .45; transition: opacity .15s; }
+tbody tr:not(.more):hover td { background: var(--soft2); }
+.result[data-s]:not([data-s='']) > div { animation: pop .3s var(--ease); }
+dialog[open] { animation: pop .22s var(--ease); background: var(--card); color: var(--ink); }
+dialog[open]::backdrop { animation: fade .2s; }
+.sk { height: 92px; border-radius: var(--r); background: linear-gradient(90deg, var(--soft) 25%, var(--soft2) 50%, var(--soft) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+.sk.tall { height: 230px; }
+.live { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
+#toasts { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 100; display: grid; gap: 8px; transform: translateX(-50%); width: min(92vw, 380px); pointer-events: none; }
+.toast { padding: 12px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.3); animation: up .3s var(--ease); }
+.toast.bad { background: var(--bad); color: #fff; } .toast.ok { background: var(--ok); color: #04210f; }
+td .code { cursor: copy; }
+.iconbtn { width: 38px; padding: 0; }
+.iconbtn svg, nav.tabs svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#fToggle, #msort { display: none; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- phones ---------- */
+@media (pointer: coarse) { .btn.sm { min-height: 40px; } }
+@media (max-width: 760px) {
+  header.bar { padding: 8px 12px; gap: 8px; } header.bar img { height: 28px; } header.bar .who span { display: none; }
+  main { padding: 12px 10px calc(88px + env(safe-area-inset-bottom)); }
+  nav.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; justify-content: space-around; gap: 0; padding: 0 0 env(safe-area-inset-bottom); border-top: 1px solid var(--line); border-bottom: 0; box-shadow: 0 -6px 20px rgba(0,0,0,.12); }
+  nav.tabs button { flex: 1; flex-direction: column; gap: 2px; padding: 9px 2px 8px; font-size: .7rem; border-bottom: 0; border-top: 3px solid transparent; }
+  nav.tabs button[aria-selected=true] { border-top-color: var(--gold); }
+  .stats { grid-template-columns: 1fr 1fr; } .stat b { font-size: 1.6rem; }
+  .charts { grid-template-columns: 1fr; }
+  .filters { grid-template-columns: 1fr 1fr; }
+  #fToggle { display: inline-flex; }
+  .filters:not(.open) > :not(.wide):not(#fToggle) { display: none; }
+  #msort { display: block; width: auto; min-height: 36px; }
+  .tools { align-items: stretch; } .tools .grp { flex: 1 1 100%; }
+  .pager { justify-content: center; } .pager .grp { flex-wrap: wrap; justify-content: center; }
+  .tablewrap { border: 0; background: none; overflow: visible; }
+  table.rt, .rt thead, .rt tbody, .rt tr, .rt td { display: block; }
+  .rt thead { display: none; }
+  .rt tr:not(.more) { margin-bottom: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+  .rt td { display: flex; justify-content: space-between; gap: 14px; padding: 4px 0; border: 0; text-align: right; background: none !important; }
+  .rt td[data-l]::before { content: attr(data-l); flex: none; color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; text-align: left; padding-top: 2px; }
+  .rt td:first-child { display: block; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px dashed var(--line); text-align: left; font-size: 1rem; }
+  .rt td:has(.acts) { display: block; padding-top: 10px; }
+  .rt td small { text-align: right; flex: 1 1 100%; }
+  .rt td { flex-wrap: wrap; }
+  .rt tr.more { margin: -6px 0 10px; } .rt tr.more td { display: block; text-align: left; padding: 10px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--soft2) !important; }
+  dialog { margin: auto auto 0; width: 100%; max-width: 100%; border-radius: 20px 20px 0 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+  dialog[open] { animation: sheet .3s var(--ease); }
+  .scanbox { gap: 12px; } .result h2 { font-size: 1.4rem; }
+  #toasts { bottom: calc(86px + env(safe-area-inset-bottom)); }
+}
+
 /* print / PDF */
 #printArea { display: none; }
 @media print {
+  :root { --soft: #eee; --ink: #000; --line: #ccc; --muted: #444; color-scheme: light; }
+  body { background: #fff !important; color: #000; }
+  #printArea th { background: #eee; }
   body > *:not(#printArea) { display: none !important; }
   #printArea { display: block; padding: 0; background: #fff; }
   #printArea h1 { font-size: 16px; margin-bottom: 6px; }
@@ -137,20 +217,23 @@ dialog form { display: grid; gap: 12px; }
   <header class="bar">
     <img src="/img/logo.svg" alt="AMAS Foundation">
     <div class="who"><b id="meName"></b><span id="meRole"></span></div>
+    <button class="btn sm iconbtn" id="themeBtn" type="button" aria-label="Switch light or dark theme" title="Light / dark"></button>
     <button class="btn sm" id="pwBtn" type="button">Password</button>
     <button class="btn sm" id="logout" type="button">Sign out</button>
   </header>
   <nav class="tabs" role="tablist" id="tabs"></nav>
   <main>
     <section class="panel" id="p-overview" hidden>
-      <div class="stats" id="stats"></div>
-      <div class="charts" id="charts"></div>
+      <div class="tools"><span class="muted"><i class="live"></i><span id="updated">Loading…</span></span><button class="btn sm" id="refresh" type="button">Refresh</button></div>
+      <div class="stats" id="stats"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+      <div class="charts" id="charts"><div class="sk tall"></div><div class="sk tall"></div><div class="sk tall"></div><div class="sk tall"></div></div>
     </section>
 
     <section class="panel" id="p-registrants" hidden>
       <div class="card">
         <form class="filters" id="filters">
-          <label class="wide">Search<input name="q" type="search" placeholder="Name, email, phone, code, church…"></label>
+          <label class="wide">Search <small class="muted">(press /)</small><input name="q" type="search" placeholder="Name, email, phone, code, church…"></label>
+          <button class="btn" type="button" id="fToggle" aria-expanded="false">Filters ▾</button>
           <label>Attending<select name="attending"><option value="">All</option><option value="yes">Yes</option><option value="no">No (declined)</option></select></label>
           <label>Check-in<select name="status"><option value="">Any</option><option value="checked">Visited</option><option value="pending">Not yet arrived</option></select></label>
           <label>Transport<select name="transport"><option value="">Any</option><option value="yes">Needs transport</option><option value="no">No transport</option></select></label>
@@ -162,7 +245,7 @@ dialog form { display: grid; gap: 12px; }
         </form>
       </div>
       <div class="tools">
-        <div class="grp"><b id="count"></b></div>
+        <div class="grp"><b id="count"></b><select id="msort" aria-label="Sort by"></select></div>
         <div class="grp" id="exports" hidden>
           <span class="muted">Download:</span>
           <a class="btn sm" data-fmt="csv" href="#">CSV</a>
@@ -171,7 +254,7 @@ dialog form { display: grid; gap: 12px; }
           <button class="btn sm" id="printBtn" type="button">Print / PDF</button>
         </div>
       </div>
-      <div class="tablewrap"><table>
+      <div class="tablewrap"><table class="rt">
         <thead><tr id="thead"></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
@@ -185,7 +268,7 @@ dialog form { display: grid; gap: 12px; }
       <div class="scanbox">
         <div class="card">
           <div class="cam" id="cam"><span id="camMsg">Camera is off</span><video id="video" playsinline muted hidden></video></div>
-          <div class="manual" style="margin-top:10px"><button class="btn pri" id="camBtn" type="button">Start camera</button></div>
+          <div class="manual" style="margin-top:10px"><button class="btn pri" id="camBtn" type="button">Start camera</button><button class="btn" id="muteBtn" type="button" aria-pressed="false">🔊 Sound on</button></div>
           <form class="manual" id="manual" style="margin-top:10px"><input name="code" placeholder="Or type the code: AMAS-XXXX-XXXX" autocapitalize="characters" autocomplete="off" required><button class="btn" type="submit">Check in</button></form>
           <p class="muted" style="margin:10px 0 0;font-size:.85rem">You can also scan with the phone’s own camera app. If you’re signed in on that phone, the pass page checks the guest in automatically.</p>
         </div>
@@ -204,13 +287,13 @@ dialog form { display: grid; gap: 12px; }
         <button class="btn" type="reset">Reset</button>
       </form></div>
       <div class="tools"><b id="acount"></b></div>
-      <div class="tablewrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody id="arows"></tbody></table></div>
+      <div class="tablewrap"><table class="rt"><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Target</th><th>Details</th></tr></thead><tbody id="arows"></tbody></table></div>
       <div class="pager"><span></span><div class="grp"><button class="btn sm" id="aprev" type="button">‹ Prev</button><span id="apage" class="muted"></span><button class="btn sm" id="anext" type="button">Next ›</button></div></div>
     </section>
 
     <section class="panel" id="p-team" hidden>
       <div class="tools"><div class="grp"><b>Team members</b></div><button class="btn pri" id="addUser" type="button">+ Add team member</button></div>
-      <div class="tablewrap"><table>
+      <div class="tablewrap"><table class="rt">
         <thead><tr><th>Name</th><th>Role</th><th>Access</th><th>Status</th><th>Last sign-in</th><th></th></tr></thead>
         <tbody id="users"></tbody>
       </table></div>
@@ -240,6 +323,7 @@ dialog form { display: grid; gap: 12px; }
   <div class="dlg-actions"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Change password</button></div>
 </form></dialog>
 
+<div id="toasts" role="status" aria-live="polite"></div>
 <div id="printArea"></div>
 
 <script>
@@ -259,6 +343,51 @@ async function api(path, { method = 'GET', body } = {}) {
   if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong.'), { status: res.status, data });
   return data;
 }
+
+
+/* ---------- theme, toasts, sound ---------- */
+const ICON = { sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>', moon: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>' };
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  $('#themeBtn').innerHTML = t === 'dark' ? ICON.sun : ICON.moon;
+  document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#061619' : '#04363d';
+}
+$('#themeBtn').onclick = () => {
+  const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('amas:theme', t); } catch {}
+  applyTheme(t);
+  if (tab === 'overview') overview(); // charts read their colours from the theme
+};
+applyTheme(document.documentElement.dataset.theme);
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', e => { if (!localStorage.getItem('amas:theme')) applyTheme(e.matches ? 'dark' : 'light'); });
+
+function toast(msg, kind = '') {
+  const t = Object.assign(document.createElement('div'), { className: 'toast ' + kind, textContent: msg });
+  $('#toasts').append(t); setTimeout(() => t.remove(), 3500);
+}
+let muted = (() => { try { return localStorage.getItem('amas:mute') === '1'; } catch { return false; } })(), audio;
+const syncMute = () => { $('#muteBtn').textContent = muted ? '🔇 Sound off' : '🔊 Sound on'; $('#muteBtn').setAttribute('aria-pressed', muted); };
+$('#muteBtn').onclick = () => { muted = !muted; try { localStorage.setItem('amas:mute', muted ? '1' : '0'); } catch {} syncMute(); };
+syncMute();
+function beep(kind) { // a different sound for granted, already used and invalid, so door staff needn't look
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (muted || !AC) return;
+  audio ??= new AC();
+  let t = audio.currentTime;
+  for (const [f, d] of { ok: [[880, .1], [1320, .16]], already: [[520, .14], [520, .14]], invalid: [[190, .4]] }[kind]) {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = f; g.gain.setValueAtTime(.18, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); t += d + .03;
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== '/' || e.target.closest('input, select, textarea, dialog') || !['registrants', 'audit'].includes(tab)) return;
+  e.preventDefault(); document.querySelector(tab === 'audit' ? '#afilters [name=q]' : '#filters [name=q]').focus();
+});
+document.addEventListener('click', e => { // tap a code to copy it
+  const c = e.target.closest('td .code, small.code'); if (!c) return;
+  navigator.clipboard?.writeText(c.textContent.trim()).then(() => toast('Copied ' + c.textContent.trim(), 'ok'));
+});
 
 /* ---------- sign in ---------- */
 function showLogin(msg = '') { stopCam(); $('#app').hidden = true; $('#login').hidden = false; $('#loginErr').textContent = msg; }
@@ -281,7 +410,8 @@ function start() {
   $('#login').hidden = true; $('#app').hidden = false;
   $('#meName').textContent = me.name; $('#meRole').textContent = me.role;
   const tabs = TABS();
-  $('#tabs').innerHTML = tabs.map(([id, label]) => `<button role="tab" data-t="${id}">${label}</button>`).join('');
+  const TI = { overview: 'M4 20V10M10 20V4M16 20v-7M22 20H2', registrants: 'M16 11a4 4 0 1 0-8 0 4 4 0 0 0 8 0M4 21a8 8 0 0 1 16 0', scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16', audit: 'M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0', team: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z' };
+  $('#tabs').innerHTML = tabs.map(([id, label]) => `<button role="tab" data-t="${id}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TI[id]}"/></svg><span>${label}</span></button>`).join('');
   $('#exports').hidden = !can('export');
   go(tabs.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : tabs[0][0]);
 }
@@ -294,41 +424,55 @@ function go(t) {
   if (t !== 'scan') stopCam();
   clearInterval(timer);
   ({ overview, registrants: loadRows, scan: () => {}, audit: loadAudit, team: loadUsers })[t]();
+  if (t === 'overview') firstPaint = true;
   if (t === 'overview') timer = setInterval(overview, 30000); // live numbers on the night
 }
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.dataset.close !== undefined) d.close(); }));
 
 /* ---------- overview + charts ---------- */
-const C = { teal: '#028f99', gold: '#ffb300', ok: '#15803d', grey: '#d8e5e6' };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { get teal() { return css('--teal'); }, get gold() { return css('--gold'); }, get ok() { return css('--ok'); }, get grey() { return css('--line'); } };
 function bars(data, color = C.teal, color2) { // vertical bars; data = [{label, v, v2?}]
   if (!data.length) return '<p class="empty">Nothing to show yet.</p>';
   const W = 460, H = 190, L = 28, B = 26, w = (W - L) / data.length, max = Math.max(1, ...data.map(d => d.v));
   const step = Math.ceil(data.length / 8);
   return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">${[0, .5, 1].map(f => `<line x1="${L}" x2="${W}" y1="${(H - B) * (1 - f)}" y2="${(H - B) * (1 - f)}" stroke="${C.grey}"/><text x="${L - 4}" y="${(H - B) * (1 - f) + 4}" text-anchor="end">${Math.round(max * f)}</text>`).join('')}
-    ${data.map((d, i) => { const h = (H - B) * d.v / max, x = L + i * w + w * .15; return `<rect x="${x}" y="${H - B - h}" width="${w * .7}" height="${h}" rx="3" fill="${color}"><title>${esc(d.label)}: ${d.v}</title></rect>${i % step ? '' : `<text x="${x + w * .35}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>`}`; }).join('')}</svg>`;
+    ${data.map((d, i) => { const h = (H - B) * d.v / max, x = L + i * w + w * .15; return `<rect x="${x}" y="${H - B - h}" width="${w * .7}" height="${h}" rx="3" fill="${color}" class="gbar" style="--i:${i}"><title>${esc(d.label)}: ${d.v}</title></rect>${i % step ? '' : `<text x="${x + w * .35}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>`}`; }).join('')}</svg>`;
 }
 function hbars(data) { // horizontal bars with a "visited" overlay
   if (!data.length) return '<p class="empty">Nothing to show yet.</p>';
   const max = Math.max(1, ...data.map(d => d.n));
-  return `<div style="display:grid;gap:8px">${data.map(d => `<div><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${esc(d.k)}</span><b>${d.in} / ${d.n}</b></div><div style="height:10px;background:${C.grey};border-radius:6px;overflow:hidden"><div style="height:100%;width:${100 * d.n / max}%;background:${C.teal}"><div style="height:100%;width:${100 * d.in / d.n}%;background:${C.ok}"></div></div></div></div>`).join('')}</div>`;
+  return `<div style="display:grid;gap:8px">${data.map(d => `<div><div style="display:flex;justify-content:space-between;font-size:.85rem"><span>${esc(d.k)}</span><b>${d.in} / ${d.n}</b></div><div style="height:10px;background:${C.grey};border-radius:6px;overflow:hidden"><div class="hbar" style="height:100%;width:${100 * d.n / max}%;background:${C.teal}"><div style="height:100%;width:${100 * d.in / d.n}%;background:${C.ok}"></div></div></div></div>`).join('')}</div>`;
 }
 function donut(a, b) { // visited vs yet to arrive
   const tot = a + b, r = 52, c = 2 * Math.PI * r, pct = tot ? Math.round(100 * a / tot) : 0;
-  return `<svg class="chart" viewBox="0 0 200 140" style="max-width:260px;margin:auto" role="img"><g transform="translate(100 70) rotate(-90)"><circle r="${r}" fill="none" stroke="${C.gold}" stroke-width="22"/><circle r="${r}" fill="none" stroke="${C.ok}" stroke-width="22" stroke-dasharray="${c * (tot ? a / tot : 0)} ${c}"/></g><text x="100" y="76" text-anchor="middle" style="font-size:26px;font-weight:700;fill:#0b2a30">${pct}%</text></svg>
+  return `<svg class="chart" viewBox="0 0 200 140" style="max-width:260px;margin:auto" role="img"><g transform="translate(100 70) rotate(-90)"><circle r="${r}" fill="none" stroke="${C.gold}" stroke-width="22"/><circle class="dseg" style="--c:${c}" r="${r}" fill="none" stroke="${C.ok}" stroke-width="22" stroke-dasharray="${c * (tot ? a / tot : 0)} ${c}"/></g><text x="100" y="76" text-anchor="middle" style="font-size:26px;font-weight:700;fill:#0b2a30">${pct}%</text></svg>
   <div class="legend" style="justify-content:center"><span><i style="background:${C.ok}"></i>Visited ${a}</span><span><i style="background:${C.gold}"></i>Not yet arrived ${b}</span></div>`;
 }
-async function overview() {
+let firstPaint = true, prevStat = {};
+const countUp = (el, to, from = 0) => { // numbers roll up from their last value
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || from === to) return void (el.textContent = to.toLocaleString());
+  const t0 = performance.now();
+  (function step(t) { const p = Math.min(1, (t - t0) / 700); el.textContent = Math.round(from + (to - from) * (1 - (1 - p) ** 3)).toLocaleString(); if (p < 1) requestAnimationFrame(step); })(t0);
+};
+$('#refresh').onclick = () => overview(true);
+async function overview(manual) {
   let s; try { s = await api('/stats'); } catch { return; }
+  $('#p-overview').classList.toggle('anim', firstPaint);
   const waiting = s.passes - s.checkedIn;
   $('#stats').innerHTML = [['Registrations', s.registrations, ''], ['Passes issued', s.passes, ''], ['Visited (scanned)', s.checkedIn, 'in'], ['Not yet arrived', waiting, ''], ['Declined', s.declined, ''], ['Need transport', s.riders, '']]
-    .map(([l, n, c]) => `<div class="card stat ${c}"><b>${n.toLocaleString()}</b><span>${l}</span></div>`).join('');
+    .map(([l, n, c], i) => `<div class="card stat ${c}" style="--i:${i}"><b data-l="${l}" data-n="${n}">${(prevStat[l] ?? n).toLocaleString()}</b><span>${l}</span></div>`).join('');
+  $('#stats').querySelectorAll('b').forEach(b => { countUp(b, +b.dataset.n, prevStat[b.dataset.l] ?? 0); prevStat[b.dataset.l] = +b.dataset.n; });
+  $('#updated').textContent = 'Live · updated ' + new Date().toLocaleTimeString('en-GB');
+  if (manual === true) toast('Numbers refreshed', 'ok');
   const day = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   $('#charts').innerHTML = `
-    <div class="card"><h3>Registrations per day</h3>${bars(s.perDay.map(d => ({ label: day(d.k), v: d.n })))}</div>
-    <div class="card"><h3>Visited vs registered</h3>${donut(s.checkedIn, waiting)}</div>
-    <div class="card"><h3>Check-ins per hour</h3>${bars(s.perHour.map(d => ({ label: d.k.slice(5, 10).replace('-', '/') + ' ' + d.k.slice(11, 13) + 'h', v: d.n })), C.ok)}</div>
-    <div class="card"><h3>By age <span class="muted">(visited / registered)</span></h3>${hbars(AGES.map(k => s.age.find(a => a.k === k)).filter(Boolean))}</div>
-    <div class="card"><h3>Where they heard about us <span class="muted">(visited / registered)</span></h3>${hbars(s.source)}</div>`;
+    <div class="card" style="--i:0"><h3>Registrations per day</h3>${bars(s.perDay.map(d => ({ label: day(d.k), v: d.n })))}</div>
+    <div class="card" style="--i:1"><h3>Visited vs registered</h3>${donut(s.checkedIn, waiting)}</div>
+    <div class="card" style="--i:2"><h3>Check-ins per hour</h3>${bars(s.perHour.map(d => ({ label: d.k.slice(5, 10).replace('-', '/') + ' ' + d.k.slice(11, 13) + 'h', v: d.n })), C.ok)}</div>
+    <div class="card" style="--i:3"><h3>By age <span class="muted">(visited / registered)</span></h3>${hbars(AGES.map(k => s.age.find(a => a.k === k)).filter(Boolean))}</div>
+    <div class="card" style="--i:4"><h3>Where they heard about us <span class="muted">(visited / registered)</span></h3>${hbars(s.source)}</div>`;
+  firstPaint = false;
 }
 
 /* ---------- registrants ---------- */
@@ -336,6 +480,10 @@ $('#filters [name=age]').innerHTML = '<option value="">Any</option>' + AGES.map(
 $('#filters [name=source]').innerHTML = '<option value="">Any</option>' + SOURCES.map(a => `<option>${esc(a)}</option>`).join('');
 const COLS = [['name', 'Name'], ['email', 'Contact'], ['ageRange', 'Age'], ['heardFrom', 'Heard from'], ['church', 'Church'], ['attending', 'Status'], ['createdAt', 'Registered'], [null, '']];
 const Q = { page: 1, sort: 'createdAt', dir: 'desc' };
+$('#msort').innerHTML = COLS.filter(c => c[0]).flatMap(([k, l]) => [[k, 'desc', `${l} ↓`], [k, 'asc', `${l} ↑`]]).map(([k, d, l]) => `<option value="${k}:${d}">Sort: ${l}</option>`).join('');
+$('#msort').value = 'createdAt:desc';
+$('#msort').onchange = e => { [Q.sort, Q.dir] = e.target.value.split(':'); Q.page = 1; loadRows(); };
+$('#fToggle').onclick = () => { const o = $('#filters').classList.toggle('open'); $('#fToggle').setAttribute('aria-expanded', o); $('#fToggle').textContent = o ? 'Filters ▴' : 'Filters ▾'; };
 const query = (extra = {}) => new URLSearchParams(Object.entries({ ...Object.fromEntries(new FormData($('#filters'))), sort: Q.sort, dir: Q.dir, ...extra }).filter(([, v]) => v !== '')).toString();
 function head() {
   $('#thead').innerHTML = COLS.map(([k, l]) => k ? `<th ${Q.sort === k ? `aria-sort="${Q.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}><button data-s="${k}" type="button">${l}</button></th>` : '<th></th>').join('');
@@ -356,18 +504,18 @@ $('#last').onclick = () => { Q.page = 1e9; loadRows(); };
 
 const statusBadge = d => !d.attending ? '<span class="badge off">Declined</span>' : d.checkedInAt ? `<span class="badge ok">Visited</span><small>${fmtTime(d.checkedInAt)}${d.checkedInBy ? ` · ${esc(d.checkedInBy)}` : ''}</small>` : '<span class="badge wait">Not yet arrived</span>';
 async function loadRows() {
-  head();
-  let r; try { r = await api('/registrations?' + query({ page: Q.page, size: $('#size').value })); } catch (e) { return void ($('#count').textContent = e.message); }
-  Q.page = r.page;
+  head(); $('#rows').classList.add('loading');
+  let r; try { r = await api('/registrations?' + query({ page: Q.page, size: $('#size').value })); } catch (e) { $('#rows').classList.remove('loading'); return void ($('#count').textContent = e.message); }
+  Q.page = r.page; $('#rows').classList.remove('loading');
   $('#count').textContent = `${r.total.toLocaleString()} ${r.total === 1 ? 'person' : 'people'}`;
   $('#pageInfo').textContent = `Page ${r.page} of ${r.pages}`;
   $('#first').disabled = $('#prev').disabled = r.page <= 1; $('#next').disabled = $('#last').disabled = r.page >= r.pages;
-  $('#rows').innerHTML = r.rows.length ? r.rows.map(d => `<tr data-c="${esc(d.code)}">
+  $('#rows').innerHTML = r.rows.length ? r.rows.map((d, i) => `<tr style="--i:${Math.min(i, 14)}" data-c="${esc(d.code)}">
     <td><b>${esc(d.name)}</b><small class="code">${esc(d.code)}</small></td>
-    <td>${esc(d.email)}<small>${esc(d.phone)}</small></td>
-    <td>${esc(d.ageRange)}</td><td>${esc(d.heardFrom)}${d.heardFromOther ? `<small>${esc(d.heardFromOther)}</small>` : ''}</td>
-    <td>${esc(d.church)}${d.transport ? `<small>🚌 ${esc(d.pickup)}</small>` : ''}</td>
-    <td>${statusBadge(d)}</td><td>${fmtTime(d.createdAt)}</td>
+    <td data-l="Contact">${esc(d.email)}<small>${esc(d.phone)}</small></td>
+    <td data-l="Age">${esc(d.ageRange)}</td><td data-l="Heard from">${esc(d.heardFrom)}${d.heardFromOther ? `<small>${esc(d.heardFromOther)}</small>` : ''}</td>
+    <td data-l="Church">${esc(d.church)}${d.transport ? `<small>🚌 ${esc(d.pickup)}</small>` : ''}</td>
+    <td data-l="Status">${statusBadge(d)}</td><td data-l="Registered">${fmtTime(d.createdAt)}</td>
     <td><div class="acts"><button class="btn sm" data-a="more" type="button">Details</button>${d.attending && !d.checkedInAt && can('scan') ? '<button class="btn sm pri" data-a="in" type="button">Check in</button>' : ''}${d.checkedInAt && can('manage') ? '<button class="btn sm danger" data-a="undo" type="button">Undo</button>' : ''}${d.attending && can('manage') ? '<button class="btn sm" data-a="resend" type="button">Resend pass</button>' : ''}${can('delete') ? '<button class="btn sm danger" data-a="del" type="button">Delete</button>' : ''}</div></td></tr>
     <tr class="more" hidden><td colspan="8"><b>Needs help with:</b> ${esc(d.assistance) || '—'}<br><b>Prayer request:</b> ${esc(d.prayer) || '—'}<br><b>Wants updates:</b> ${d.updates ? 'yes' : 'no'}${d.emailError ? `<br><b class="err">Email failed:</b> ${esc(d.emailError)}` : ''}</td></tr>`).join('')
     : '<tr><td colspan="8" class="empty">No one matches these filters.</td></tr>';
@@ -383,8 +531,8 @@ $('#rows').onclick = async e => {
     if (b.dataset.a === 'in') await fetch(`/api/tickets/${code}/checkin`, { method: 'POST', headers: { 'X-Requested-With': 'amas' } }).then(r => r.ok || r.status === 409 || Promise.reject(new Error('Could not check in.')));
     if (b.dataset.a === 'undo') { if (!confirm('Undo this check-in? The pass will work again.')) return void (b.disabled = false); await api(`/registrations/${code}/undo-checkin`, { method: 'POST' }); }
     if (b.dataset.a === 'del') { if (!confirm(`Delete ${tr.querySelector('b').textContent}? Their pass stops working and this can’t be undone (it is recorded in the activity log).`)) return void (b.disabled = false); await api(`/registrations/${code}`, { method: 'DELETE' }); }
-    if (b.dataset.a === 'resend') { const r = await api(`/registrations/${code}/resend`, { method: 'POST' }); alert(r.emailed ? 'Pass emailed.' : 'The email could not be sent. Check the address.'); }
-  } catch (err) { alert(err.message); }
+    if (b.dataset.a === 'resend') { const r = await api(`/registrations/${code}/resend`, { method: 'POST' }); toast(r.emailed ? 'Pass emailed.' : 'The email could not be sent. Check the address.', r.emailed ? 'ok' : 'bad'); }
+  } catch (err) { toast(err.message, 'bad'); }
   loadRows();
 };
 $('#printBtn').onclick = async () => {
@@ -412,11 +560,13 @@ function show(s, title, who = '', meta = '') {
   $('#result').innerHTML = `<div><h2>${esc(title)}</h2><p><b>${esc(who)}</b></p><p>${esc(meta)}</p></div>`;
   const li = document.createElement('li');
   li.innerHTML = `<span class="badge ${{ ok: 'ok', already: 'wait', invalid: 'bad' }[s]}">${{ ok: 'Granted', already: 'Used', invalid: 'Invalid' }[s]}</span> ${esc(who || title)} <small class="muted">${new Date().toLocaleTimeString('en-GB')}</small>`;
+  beep(s);
   log.prepend(li); if (s === 'ok') $('#scanCount').textContent = `· ${++scans} checked in`;
   if (navigator.vibrate) navigator.vibrate(s === 'ok' ? 80 : [80, 60, 80]);
 }
 $('#manual').onsubmit = async e => { e.preventDefault(); await checkCode(e.target.code.value); e.target.reset(); };
 async function startCam() {
+  if (window.AudioContext || window.webkitAudioContext) audio ??= new (window.AudioContext || window.webkitAudioContext)(); // unlock sound inside the tap
   try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }
   catch { return void ($('#camMsg').textContent = 'Camera blocked. Allow camera access, or type the code instead.'); }
   const v = $('#video'); v.srcObject = stream; v.hidden = false; await v.play();
@@ -453,7 +603,7 @@ async function loadAudit() {
   let r; try { r = await api('/audit?' + aq()); } catch (e) { return void ($('#acount').textContent = e.message); }
   apage = r.page; $('#acount').textContent = `${r.total.toLocaleString()} events`; $('#apage').textContent = `Page ${r.page} of ${r.pages}`;
   $('#aprev').disabled = r.page <= 1; $('#anext').disabled = r.page >= r.pages;
-  $('#arows').innerHTML = r.rows.length ? r.rows.map(e => `<tr><td>${fmtTime(e.at)}</td><td>${esc(e.by || '—')}<small>${esc(e.byEmail)}</small></td><td><span class="badge ${/failed|invalid|deleted|removed/.test(e.action) ? 'bad' : /already|undone/.test(e.action) ? 'wait' : 'ok'}">${esc(ACTIONS[e.action] || e.action)}</span></td><td class="code">${esc(e.target)}</td><td class="muted">${esc(detail(e.detail))}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nothing logged yet.</td></tr>';
+  $('#arows').innerHTML = r.rows.length ? r.rows.map((e, i) => `<tr style="--i:${Math.min(i, 14)}"><td data-l="When">${fmtTime(e.at)}</td><td data-l="Who">${esc(e.by || '—')}<small>${esc(e.byEmail)}</small></td><td data-l="Action"><span class="badge ${/failed|invalid|deleted|removed/.test(e.action) ? 'bad' : /already|undone/.test(e.action) ? 'wait' : 'ok'}">${esc(ACTIONS[e.action] || e.action)}</span></td><td class="code" data-l="Target">${esc(e.target)}</td><td class="muted" data-l="Details">${esc(detail(e.detail))}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">Nothing logged yet.</td></tr>';
 }
 $('#afilters').oninput = () => { clearTimeout(adeb); adeb = setTimeout(() => { apage = 1; loadAudit(); }, 250); };
 $('#afilters').onreset = () => setTimeout(() => { apage = 1; loadAudit(); });
@@ -465,7 +615,7 @@ $('#anext').onclick = () => { apage++; loadAudit(); };
 let users = [];
 async function loadUsers() {
   try { users = (await api('/users')).users; } catch { return; }
-  $('#users').innerHTML = users.map(u => `<tr data-id="${u.id}"><td><b>${esc(u.name)}</b><small>${esc(u.email)}</small></td><td>${esc(u.role)}</td><td>${u.perms.map(p => esc(PERMS[p])).join(', ')}</td><td><span class="badge ${u.active ? 'ok' : 'off'}">${u.active ? 'Active' : 'Disabled'}</span></td><td>${fmtTime(u.lastLoginAt) || '—'}</td><td><div class="acts"><button class="btn sm" data-a="edit" type="button">Edit</button>${u.id !== me.id ? '<button class="btn sm danger" data-a="del" type="button">Remove</button>' : ''}</div></td></tr>`).join('');
+  $('#users').innerHTML = users.map((u, i) => `<tr style="--i:${i}" data-id="${u.id}"><td><b>${esc(u.name)}</b><small>${esc(u.email)}</small></td><td data-l="Role">${esc(u.role)}</td><td data-l="Access">${u.perms.map(p => esc(PERMS[p])).join(', ')}</td><td data-l="Status"><span class="badge ${u.active ? 'ok' : 'off'}">${u.active ? 'Active' : 'Disabled'}</span></td><td data-l="Last sign-in">${fmtTime(u.lastLoginAt) || '—'}</td><td><div class="acts"><button class="btn sm" data-a="edit" type="button">Edit</button>${u.id !== me.id ? '<button class="btn sm danger" data-a="del" type="button">Remove</button>' : ''}</div></td></tr>`).join('');
 }
 const dlg = $('#userDlg'), uf = $('#userForm');
 uf.role.innerHTML = Object.keys(ROLE_PERMS).map(r => `<option>${r}</option>`).join('');
@@ -491,7 +641,7 @@ $('#users').onclick = async e => {
   const u = users.find(x => x.id === b.closest('tr').dataset.id);
   if (b.dataset.a === 'edit') return openUser(u);
   if (!confirm(`Remove ${u.name}? They lose access immediately.`)) return;
-  try { await api('/users/' + u.id, { method: 'DELETE' }); } catch (err) { alert(err.message); }
+  try { await api('/users/' + u.id, { method: 'DELETE' }); } catch (err) { toast(err.message, 'bad'); }
   loadUsers();
 };
 uf.onsubmit = async e => {
@@ -511,7 +661,7 @@ $('#pwForm').onsubmit = async e => {
   e.preventDefault();
   try { await api('/password', { method: 'POST', body: { current: e.target.current.value, next: e.target.next.value } }); }
   catch (err) { return void ($('#pwErr').textContent = err.message); }
-  $('#pwDlg').close(); alert('Password changed.');
+  $('#pwDlg').close(); toast('Password changed.', 'ok');
 };
 
 /* ---------- boot ---------- */
