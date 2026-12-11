@@ -129,7 +129,8 @@ async function sendTicket(doc) {
 // ---------- app ----------
 const app = express();
 app.disable('x-powered-by');
-app.use(express.json({ limit: '20kb' }));
+const json = express.json({ limit: '20kb' });
+app.use((req, res, next) => (req.path === '/api/admin/import' ? next() : json(req, res, next))); // an import file is far bigger: that route reads it itself, after sign-in
 
 // Locally Express serves the pages; on Vercel the CDN serves public/ and vercel.json rewrites /t/:code
 app.get('/t/:code', (req, res) => res.sendFile(join(PUBLIC, 'ticket.html')));
@@ -198,7 +199,7 @@ app.get('/api/tickets/:code', async (req, res) => {
   res.json({ ...t, qr: await QRCode.toDataURL(passUrl(t.code), QR) });
 });
 
-await mountAdmin(app, { mongo, regs, env, secure: !!env.VERCEL || BASE_URL.startsWith('https:'), sendTicket, AGE_RANGES, SOURCES });
+await mountAdmin(app, { mongo, regs, env, secure: !!env.VERCEL || BASE_URL.startsWith('https:'), sendTicket, AGE_RANGES, SOURCES, line, normPhone, PHONE_OK, inboxOf, newCode });
 app.use((err, req, res, next) => {
   if (!err.status) console.error(err);
   res.status(err.status || 500).json({ error: err.status ? 'Invalid request.' : 'Something went wrong. Please try again.' });

@@ -32,6 +32,7 @@
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 6h9M18 6h3M3 12h3M12 12h9M3 18h11M20 18h1"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M4 20h16"/></symbol>
   <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
   <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
@@ -140,6 +141,7 @@
         <div class="page-head">
           <div><h1>Registrants</h1><p id="regSub">Everyone who has signed up</p></div>
           <div class="page-actions">
+            <button class="btn" id="importBtn" type="button" aria-haspopup="dialog" hidden><svg class="ic sm" aria-hidden="true"><use href="#i-upload"/></svg>Import</button>
             <button class="btn" id="exportBtn" type="button" aria-haspopup="menu" hidden><svg class="ic sm" aria-hidden="true"><use href="#i-download"/></svg>Export<svg class="ic sm" aria-hidden="true"><use href="#i-chev-d"/></svg></button>
           </div>
         </div>
@@ -289,6 +291,16 @@
     </div>
     <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="submit">Change password</button></div>
   </form>
+</dialog>
+
+<dialog class="modal" id="importDlg" aria-labelledby="importTitle">
+  <div class="dlg-head"><h2 id="importTitle">Import people</h2><button class="icon-btn" type="button" data-close aria-label="Close"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="dlg-body">
+    <label class="drop" id="drop"><svg class="ic lg" aria-hidden="true"><use href="#i-upload"/></svg><b>Choose a CSV or JSON file</b><span class="sub">or drop it here</span><input type="file" id="importFile" accept=".csv,.json,text/csv,application/json"></label>
+    <p class="hint">Each person needs a name and an email or phone number. Up to 2000 at a time. <a download="amas-import-template.csv" href="data:text/csv;charset=utf-8,name,email,phone,ageRange,heardFrom,church,attending,transport,pickup%0A">Download a CSV template</a></p>
+    <div id="importOut" aria-live="polite"></div>
+  </div>
+  <div class="dlg-foot"><button class="btn" type="button" data-close>Cancel</button><button class="btn pri" type="button" id="importGo" disabled>Import</button></div>
 </dialog>
 
 <div id="toasts" aria-live="polite"></div>

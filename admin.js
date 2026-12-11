@@ -1,4 +1,5 @@
 // Staff accounts, roles, check-in and the admin dashboard API. Mounted by server.js.
+import express from 'express';
 import { ObjectId } from 'mongodb';
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -12,7 +13,7 @@ const checkPw = async (pw, stored) => {
 };
 
 // delete = remove registrations · audit = read the activity log
-// scan = check passes in (also unlocks the dashboard's camera scanner) · view = see registrants and charts · export = download data · manage = undo check-ins, resend passes.
+// scan = check passes in (also unlocks the dashboard's camera scanner) · view = see registrants and charts · export = download data · manage = import people, undo check-ins, resend passes.
 // Team management is for super-admins only, whatever their permissions say.
 export const PERMS = ['scan', 'view', 'export', 'manage', 'delete', 'audit'];
 export const ROLES = { 'super-admin': PERMS, admin: ['scan', 'view', 'export', 'manage'], scanner: ['scan'], viewer: ['view'] };
@@ -20,7 +21,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const SESSION_HOURS = 12;
 const MAX_FAILS = 5, LOCK_MIN = 15;
 
-export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AGE_RANGES, SOURCES }) {
+export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AGE_RANGES, SOURCES, line, normPhone, PHONE_OK, inboxOf, newCode }) {
   const users = mongo.db('amas').collection('users');
   await users.createIndex({ email: 1 }, { unique: true });
   const audit = mongo.db('amas').collection('audit');
@@ -145,6 +146,7 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
   app.post('/api/admin/registrations/:code/resend', need('manage'), async (req, res) => {
     const d = await regs.findOne({ code: req.params.code.toUpperCase(), attending: true });
     if (!d) return res.status(404).json({ error: 'No pass with this code.' });
+    if (!d.email) return res.status(400).json({ error: 'This person has no email address.' });
     await record(req.user, 'pass-resent', d.code, { email: d.email });
     res.json(await sendTicket(d));
   });
@@ -228,6 +230,89 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
     res.type('text/csv; charset=utf-8').send('﻿' + [COLS.join(','), ...rows.map(d => COLS.map(k => csvCell(d[k])).join(','))].join('\r\n'));
   });
 
+  // ---------- import: rows the dashboard read from a CSV or JSON file. Everything is checked again here ----------
+  const IMPORT_MAX = 2000;
+  // header spellings we accept, lower-cased with everything but letters removed; our own export's columns are all here
+  const FIELDS = Object.fromEntries(Object.entries({
+    name: 'name fullname', first: 'firstname', last: 'lastname surname', email: 'email emailaddress',
+    phone: 'phone phonenumber mobile whatsapp whatsappnumber', ageRange: 'agerange age', heardFrom: 'heardfrom source howdidyouhear',
+    heardFromOther: 'heardfromother', attending: 'attending', transport: 'transport needtransport', pickup: 'pickup area busstop',
+    church: 'church', assistance: 'assistance', prayer: 'prayer prayerrequest', updates: 'updates', code: 'code passcode',
+    createdAt: 'createdat registeredat timestamp', emailedAt: 'emailedat', checkedInAt: 'checkedinat', checkedInBy: 'checkedinby',
+  }).flatMap(([field, names]) => names.split(' ').map(n => [n, field])));
+  const str = v => (['string', 'number', 'boolean'].includes(typeof v) ? String(v).trim() : '');
+  const yes = v => /^(yes|y|true|1)$/i.test(v);
+  const when = v => (/^\d{4}-\d\d-\d\d/.test(v) && !Number.isNaN(Date.parse(v)) ? new Date(v) : null); // ISO only (our exports): in "11/12/2026" either number could be the month
+
+  function readRow(raw) { // → { doc } or { name, reason }
+    const f = {};
+    for (const [k, v] of Object.entries(raw && typeof raw === 'object' ? raw : {})) {
+      const field = FIELDS[k.toLowerCase().replace(/[^a-z]/g, '')];
+      if (field && !f[field]) f[field] = str(v);
+    }
+    const g = k => f[k] ?? '';
+    const name = line(g('name') || `${g('first')} ${g('last')}`, 80);
+    const email = line(g('email'), 254).toLowerCase(), phone = normPhone(line(g('phone'), 24));
+    const reason = name.length < 2 ? 'No name'
+      : !email && !phone ? 'No email or phone number'
+      : email && !EMAIL.test(email) ? `Email looks wrong: ${email}`
+      : phone && !PHONE_OK.test(phone) ? `Phone number looks wrong: ${g('phone')}`
+      : '';
+    if (reason) return { name: name || '(no name)', reason };
+    const age = g('ageRange').replace(/[–—]/g, '-'), heard = line(g('heardFrom'), 80);
+    const source = SOURCES.find(s => s.toLowerCase() === heard.toLowerCase());
+    // only a clear "no" declines: a wrongly declined person would be turned away at the door
+    const attending = !/^(no|n|false|0|declined)$/i.test(g('attending')), transport = attending && yes(g('transport'));
+    const checkedInAt = attending ? when(g('checkedInAt')) : null, emailedAt = when(g('emailedAt'));
+    const code = g('code').toUpperCase();
+    return { doc: {
+      name, nameKey: name.toLowerCase(), email, ...(email && { inbox: inboxOf(email) }), phone,
+      ageRange: AGE_RANGES.includes(age) ? age : '',
+      heardFrom: source ?? (heard ? 'Other' : ''), heardFromOther: source === 'Other' ? line(g('heardFromOther'), 80) : !source ? heard : '',
+      attending, transport, pickup: transport ? line(g('pickup'), 120) : '',
+      church: line(g('church'), 100), assistance: g('assistance').slice(0, 300), prayer: g('prayer').slice(0, 1000), updates: yes(g('updates')),
+      ...(/^AMAS-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code) && { code }), // keeps an already-emailed QR working
+      createdAt: when(g('createdAt')) ?? new Date(), updatedAt: new Date(), checkedInAt,
+      ...(checkedInAt && { checkedInBy: line(g('checkedInBy'), 80) || 'Imported' }), ...(emailedAt && { emailedAt }),
+    } };
+  }
+  // the same person = same name with the same inbox or phone; or the same pass code. Last, what the database's
+  // unique index refuses anyway: same name and same email, including no email at all.
+  const keysOf = d => [d.email && `i:${d.nameKey}|${d.inbox ?? inboxOf(d.email)}`, d.phone && `p:${d.nameKey}|${d.phone}`, d.code && `c:${d.code}`, `e:${d.nameKey}|${d.email ?? ''}`].filter(Boolean);
+
+  app.post('/api/admin/import', need('manage'), express.json({ limit: '3mb' }), async (req, res) => {
+    const { rows, dryRun, file } = req.body ?? {};
+    if (!Array.isArray(rows) || !rows.length) return res.status(400).json({ error: 'There are no people in that file.' });
+    if (rows.length > IMPORT_MAX) return res.status(400).json({ error: `Import up to ${IMPORT_MAX} people at a time. Split the file.` });
+    const read = rows.map(readRow), docs = read.flatMap(r => (r.doc ? [r.doc] : []));
+    const there = await regs.find({ $or: [{ nameKey: { $in: docs.map(d => d.nameKey) } }, { code: { $in: docs.flatMap(d => d.code ?? []) } }] }, { projection: { _id: 0, code: 1, nameKey: 1, email: 1, inbox: 1, phone: 1 } }).toArray();
+    const saved = new Set(there.flatMap(keysOf)), seen = new Set(), ready = [], problems = [];
+    read.forEach(({ doc, name, reason }, i) => {
+      if (doc) {
+        const keys = keysOf(doc), hit = keys.find(k => saved.has(k) || seen.has(k));
+        name = doc.name;
+        reason = !hit ? '' : hit.startsWith('c:') ? 'Pass code already in use' : saved.has(hit) ? 'Already registered' : 'Appears twice in this file';
+        if (hit?.startsWith('e:') && !doc.email) reason += ' (same name, and no email to tell them apart)';
+        if (!reason) { keys.forEach(k => seen.add(k)); ready.push({ i, doc }); }
+      }
+      if (reason) problems.push({ i, name, reason });
+    });
+
+    let added = 0;
+    if (!dryRun && ready.length) {
+      const importedAt = new Date();
+      try { added = (await regs.insertMany(ready.map(({ doc }) => ({ ...doc, code: doc.code ?? newCode(), importedAt })), { ordered: false })).insertedCount; }
+      catch (e) { // someone registered the same person a moment ago
+        if (!e.writeErrors) throw e;
+        added = e.result.insertedCount;
+        for (const w of [].concat(e.writeErrors)) problems.push({ i: ready[w.index].i, name: ready[w.index].doc.name, reason: 'Already registered' });
+      }
+      await record(req.user, 'import', line(file, 80), { added, skipped: problems.length });
+    }
+    problems.sort((a, b) => a.i - b.i);
+    res.json({ total: rows.length, ready: ready.length, added, skipped: problems.length, problems: problems.slice(0, 100), sample: ready.slice(0, 5).map(({ doc: { name, email, phone } }) => ({ name, email, phone })) });
+  });
+
   // ---------- numbers for the charts ----------
   app.get('/api/admin/stats', need('view'), async (req, res) => {
     const tz = 'Africa/Lagos';
@@ -239,7 +324,7 @@ export async function mountAdmin(app, { mongo, regs, env, secure, sendTicket, AG
       age: by('$ageRange'), source: by('$heardFrom'),
     } }]).toArray();
     const t = r.totals[0] ?? { all: 0, passes: 0, in: 0, riders: 0 };
-    const list = a => a.map(x => ({ k: x._id, n: x.n, in: x.in }));
+    const list = a => a.filter(x => x._id).map(x => ({ k: x._id, n: x.n, in: x.in })); // imported people may have no age or source
     res.json({ registrations: t.all, passes: t.passes, declined: t.all - t.passes, checkedIn: t.in, riders: t.riders, perDay: list(r.perDay), perHour: list(r.perHour), age: list(r.age), source: list(r.source) });
   });
 

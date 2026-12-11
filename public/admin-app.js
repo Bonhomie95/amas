@@ -22,7 +22,7 @@ const PERMS = {
   scan: ['Scan passes', 'Use the camera scanner and check guests in.'],
   view: ['View registrants', 'See the list, filters and charts (includes contact details).'],
   export: ['Download data', 'Export CSV, Excel or JSON, and print the list.'],
-  manage: ['Manage passes', 'Undo check-ins and resend pass emails.'],
+  manage: ['Manage passes', 'Import people, undo check-ins and resend pass emails.'],
   delete: ['Delete registrations', 'Permanently remove a registration.'],
   audit: ['View activity log', 'See who did what, and when.'],
 };
@@ -35,7 +35,7 @@ const ROLES = {
 const ACTIONS = {
   login: 'Signed in', 'login-failed': 'Failed sign-in', 'password-changed': 'Changed password', 'check-in': 'Checked in',
   'scan-already-used': 'Scan: already used', 'scan-invalid': 'Scan: invalid', 'check-in-undone': 'Undid check-in', 'pass-resent': 'Resent pass',
-  'registration-deleted': 'Deleted registration', export: 'Downloaded data', 'user-created': 'Added team member', 'user-updated': 'Edited team member', 'user-removed': 'Removed team member',
+  'registration-deleted': 'Deleted registration', export: 'Downloaded data', import: 'Imported people','user-created': 'Added team member', 'user-updated': 'Edited team member', 'user-removed': 'Removed team member',
 };
 const EVENT_START = Date.UTC(2026, 11, 11, 18, 0), EVENT_END = EVENT_START + 4 * 3600e3; // 7 PM Lagos
 const roleLabel = r => ({ 'super-admin': 'Super admin', admin: 'Admin', scanner: 'Scanner', viewer: 'Viewer' })[r] || r;
@@ -147,7 +147,7 @@ function confirmBox({ title, body, ok = 'Confirm', danger = false, ic = 'alert' 
 function showLogin(msg = '') {
   stopCam(); closeMenu(false); closeDrawer(); clearInterval(ovTimer);
   rowsByCode.clear(); regLoaded = false; auditLoaded = false; statsCache = lastStats = null; // don't leave people's details in the page
-  for (const id of ['#rows', '#arows', '#users', '#latest', '#log']) $(id).innerHTML = '';
+  for (const id of ['#rows', '#arows', '#users', '#latest', '#log', '#importOut']) $(id).innerHTML = '';
   for (const d of $$('dialog[open]')) d.close();
   $('#app').hidden = true; $('#login').hidden = false; $('#loginErr').textContent = msg;
   document.title = 'Sign in · N.O.P.A.W 2.0 Admin';
@@ -190,6 +190,7 @@ function start() {
   $('#userCard').innerHTML = `${avatar(me.name)}<div class="who"><b>${esc(me.name)}</b><small>${roleLabel(me.role)}</small></div><button class="icon-btn" id="logoutBtn" type="button" aria-label="Sign out" title="Sign out">${icon('logout')}</button>`;
   $('#logoutBtn').onclick = logout;
   $('#exportBtn').hidden = !can('export');
+  $('#importBtn').hidden = !can('manage');
   try { shell.classList.toggle('rail', localStorage.getItem('amas:rail') === '1'); } catch {}
   syncRail(); tickCountdown(); route();
 }
@@ -411,12 +412,12 @@ function rowHtml(d, i) {
   const [cls, label] = statusOf(d);
   return `<tr class="row click" data-code="${esc(d.code)}" style="--i:${Math.min(i, 12)}">
     <td class="c-who"><div class="who">${avatar(d.name)}<div class="who-t"><button class="name-link" type="button" data-act="open">${esc(d.name)}</button><button class="code" type="button" data-act="copy" title="Copy pass code">${esc(d.code)}</button></div></div></td>
-    <td class="c-contact"><span class="cell-2"><span class="trunc" title="${esc(d.email)}">${esc(d.email)}</span><span class="sub">${esc(d.phone)}</span></span></td>
+    <td class="c-contact"><span class="cell-2"><span class="trunc" title="${esc(d.email)}">${d.email ? esc(d.email) : '<span class="muted">No email</span>'}</span><span class="sub">${esc(d.phone)}</span></span></td>
     <td class="c-age">${esc(d.ageRange)}</td>
     <td class="c-src">${esc(d.heardFrom)}</td>
     <td class="c-status"><span class="cell-2"><span><span class="badge ${cls}">${label}</span></span>${d.checkedInAt ? `<span class="sub" ${d.checkedInBy ? `title="Checked in by ${esc(d.checkedInBy)}"` : ''}>${fmtClock(d.checkedInAt)}</span>` : ''}</span></td>
     <td class="c-date"><span class="cell-2"><span>${fmtDate(d.createdAt)}</span><span class="sub">${fmtClock(d.createdAt)}</span></span></td>
-    <td class="c-meta sub">${esc(d.ageRange)} · ${esc(d.heardFrom)} · Registered ${fmtDate(d.createdAt)}</td>
+    <td class="c-meta sub">${[d.ageRange, d.heardFrom, `Registered ${fmtDate(d.createdAt)}`].filter(Boolean).map(esc).join(' · ')}</td>
     <td class="c-checkin">${canIn(d) ? `<button class="btn pri sm" type="button" data-act="checkin">${icon('check', 'sm')}Check in</button>` : ''}</td>
     <td class="c-menu"><button class="icon-btn" type="button" data-act="menu" aria-haspopup="menu" aria-label="Actions for ${esc(d.name)}">${icon('more')}</button></td></tr>`;
 }
@@ -450,7 +451,7 @@ const rowMenu = d => [
   { label: 'View details', icon: 'eye', run: () => openDetails(d) },
   canIn(d) && { label: 'Check in', icon: 'check', run: () => doAction.checkin(d) },
   d.checkedInAt && can('manage') && { label: 'Undo check-in', icon: 'undo', run: () => doAction.undo(d) },
-  d.attending && can('manage') && { label: 'Resend pass email', icon: 'mail', run: () => doAction.resend(d) },
+  d.attending && d.email && can('manage') && { label: 'Resend pass email', icon: 'mail', run: () => doAction.resend(d) },
   { label: 'Copy pass code', icon: 'copy', run: () => copyText(d.code) },
   can('delete') && { divider: true },
   can('delete') && { label: 'Delete registration', icon: 'trash', danger: true, run: () => doAction.remove(d) },
@@ -488,15 +489,15 @@ function openDetails(d) {
   const [cls, label] = statusOf(d), dd = (k, v) => `<div><dt>${k}</dt><dd>${v || '<span class="muted">–</span>'}</dd></div>`;
   $('#detailHead').innerHTML = `${avatar(d.name, 'lg')}<div><h2 id="detailTitle">${esc(d.name)}</h2><span><span class="badge ${cls}">${label}</span></span></div>`;
   $('#detailBody').innerHTML = `
-    <div><div class="sec-t">Pass</div><dl class="dl">${dd('Code', `<button class="code big" type="button" data-copy="${esc(d.code)}">${esc(d.code)}</button>`)}${d.attending ? dd('Pass emailed', d.emailedAt ? fmtTime(d.emailedAt) : '<span class="badge bad">Not sent</span> <span class="sub">Use Resend pass</span>') : ''}</dl></div>
-    <div><div class="sec-t">Contact</div><dl class="dl">${dd('Email', `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`)}${dd('Phone', `<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`)}</dl>
-      <div class="quick"><a class="btn sm" href="tel:${esc(d.phone)}">${icon('phone', 'sm')}Call</a><a class="btn sm" href="https://wa.me/${digits(d.phone)}" target="_blank" rel="noopener">${icon('chat', 'sm')}WhatsApp</a><a class="btn sm" href="mailto:${esc(d.email)}">${icon('mail', 'sm')}Email</a></div></div>
+    <div><div class="sec-t">Pass</div><dl class="dl">${dd('Code', `<button class="code big" type="button" data-copy="${esc(d.code)}">${esc(d.code)}</button>`)}${d.attending ? dd('Pass emailed', d.emailedAt ? fmtTime(d.emailedAt) : `<span class="badge bad">Not sent</span>${d.email ? ' <span class="sub">Use Resend pass</span>' : ''}`) : ''}</dl></div>
+    <div><div class="sec-t">Contact</div><dl class="dl">${dd('Email', d.email && `<a href="mailto:${esc(d.email)}">${esc(d.email)}</a>`)}${dd('Phone', d.phone && `<a href="tel:${esc(d.phone)}">${esc(d.phone)}</a>`)}</dl>
+      <div class="quick">${d.phone ? `<a class="btn sm" href="tel:${esc(d.phone)}">${icon('phone', 'sm')}Call</a><a class="btn sm" href="https://wa.me/${digits(d.phone)}" target="_blank" rel="noopener">${icon('chat', 'sm')}WhatsApp</a>` : ''}${d.email ? `<a class="btn sm" href="mailto:${esc(d.email)}">${icon('mail', 'sm')}Email</a>` : ''}</div></div>
     <div><div class="sec-t">About</div><dl class="dl">${dd('Age', esc(d.ageRange))}${dd('Heard from', esc(d.heardFrom) + (d.heardFromOther ? ` · ${esc(d.heardFromOther)}` : ''))}${dd('Church', esc(d.church))}${dd('Transport', d.transport ? `Needs a ride from <b>${esc(d.pickup)}</b>` : 'No')}</dl></div>
     <div><div class="sec-t">Notes</div><dl class="dl">${dd('Needs help with', esc(d.assistance))}${dd('Prayer request', esc(d.prayer))}${dd('Wants updates', d.updates ? 'Yes' : 'No')}</dl></div>
     <div><div class="sec-t">Timeline</div><dl class="dl">${dd('Registered', fmtTime(d.createdAt))}${dd('Checked in', d.checkedInAt ? `${fmtTime(d.checkedInAt)}${d.checkedInBy ? ` by ${esc(d.checkedInBy)}` : ''}` : '')}</dl></div>`;
   $('#detailFoot').innerHTML = [
     can('delete') && `<button class="btn danger" type="button" data-do="remove">${icon('trash', 'sm')}Delete</button>`,
-    d.attending && can('manage') && `<button class="btn" type="button" data-do="resend">${icon('mail', 'sm')}Resend pass</button>`,
+    d.attending && d.email && can('manage') && `<button class="btn" type="button" data-do="resend">${icon('mail', 'sm')}Resend pass</button>`,
     d.checkedInAt && can('manage') && `<button class="btn" type="button" data-do="undo">${icon('undo', 'sm')}Undo check-in</button>`,
     canIn(d) && `<button class="btn pri" type="button" data-do="checkin">${icon('check', 'sm')}Check in</button>`,
   ].filter(Boolean).join('') || '<span class="sub">You can view this person but not change them.</span>';
@@ -510,6 +511,73 @@ $('#detailDlg').addEventListener('click', e => {
   const d = rowsByCode.get($('#detailDlg').dataset.code); $('#detailDlg').close();
   if (d) doAction[b.dataset.do](d);
 });
+
+/* ---------- import: the file is only read here; the server checks every row, first as a preview ---------- */
+function parseCsv(text) {
+  text = text.replace(/\r\n?/g, '\n'); // Excel on a Mac can end lines with \r alone
+  const head1 = text.split('\n', 1)[0], sep = [',', ';', '\t'].sort((a, b) => head1.split(b).length - head1.split(a).length)[0];
+  const rows = []; let row = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (c === '"' && !cell) quoted = true;
+    else if (c === sep) { row.push(cell); cell = ''; }
+    else if (c === '\n') { rows.push([...row, cell]); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) rows.push([...row, cell]);
+  const [head = [], ...body] = rows.filter(r => r.some(v => v.trim()));
+  // our own export puts ' in front of =, +, - and @ so spreadsheets don't run them as formulas: take it off again
+  return body.map(r => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? '').replace(/^'(?=[=+@\t\r-])/, '')])));
+}
+async function readImport(file) { // → { rows, first: the file's row number of the first person }
+  if (/\.xlsx?$/i.test(file.name)) throw new Error('That’s an Excel file. In Excel choose File → Save As → CSV, then pick the CSV.');
+  if (file.size > 2e6) throw new Error('That file is too big. Split it into files under 2 MB.');
+  const text = (await file.text()).replace(/^﻿/, '');
+  if (!/\.json$/i.test(file.name) && !/^\s*[[{]/.test(text)) return { rows: parseCsv(text), first: 2 };
+  let data; try { data = JSON.parse(text); } catch { throw new Error('That JSON file couldn’t be read. Check it is valid JSON.'); }
+  return { rows: Array.isArray(data) ? data : data?.rows ?? data?.registrations ?? [], first: 1 };
+}
+const importReport = (r, first) => `
+  <div class="imp-sum"><div><b>${r.ready}</b><span>ready to import</span></div><div><b>${r.skipped}</b><span>will be skipped</span></div></div>
+  ${r.sample.length ? `<div><div class="sec-t">${r.ready > r.sample.length ? `First ${r.sample.length} to be added` : 'To be added'}</div><ul class="imp-list">${r.sample.map(p => `<li><b>${esc(p.name)}</b><span class="sub">${esc([p.email, p.phone].filter(Boolean).join(' · '))}</span></li>`).join('')}</ul></div>` : ''}
+  ${r.problems.length ? `<div><div class="sec-t">Skipped</div><ul class="imp-list">${r.problems.map(p => `<li><b>Row ${p.i + first} · ${esc(p.name)}</b><span class="sub">${esc(p.reason)}</span></li>`).join('')}</ul>${r.skipped > r.problems.length ? `<p class="sub">…and ${r.skipped - r.problems.length} more.</p>` : ''}</div>` : ''}
+  <p class="hint">Importing doesn’t email anyone. To send someone their pass, open their menu and choose “Resend pass email”.</p>`;
+let pendingImport = null, importSeq = 0;
+function resetImport(html = '') {
+  pendingImport = null; $('#importFile').value = ''; $('#importOut').innerHTML = html;
+  $('#importGo').disabled = true; $('#importGo').textContent = 'Import';
+}
+async function pickImport(file) {
+  if (!file) return;
+  const seq = ++importSeq;
+  resetImport('<p class="sub">Checking the file…</p>');
+  try {
+    const { rows, first } = await readImport(file);
+    if (rows.length > 2000) throw new Error('Import up to 2000 people at a time. Split the file.'); // before sending: a bigger one can't be uploaded at all
+    const r = await api('/import', { method: 'POST', body: { rows, dryRun: true, file: file.name } });
+    if (seq !== importSeq) return; // another file was picked meanwhile
+    pendingImport = { rows, file: file.name };
+    $('#importOut').innerHTML = importReport(r, first);
+    $('#importGo').disabled = !r.ready; $('#importGo').textContent = `Import ${r.ready} ${r.ready === 1 ? 'person' : 'people'}`;
+  } catch (e) { if (seq === importSeq) resetImport(`<p class="err">${esc(e.message)}</p>`); }
+}
+$('#importBtn').onclick = () => { importSeq++; resetImport(); $('#importDlg').showModal(); };
+$('#importDlg').addEventListener('close', () => { importSeq++; pendingImport = null; });
+$('#importFile').onchange = e => pickImport(e.target.files[0]);
+$('#drop').addEventListener('dragover', e => { e.preventDefault(); $('#drop').classList.add('over'); });
+$('#drop').addEventListener('dragleave', () => $('#drop').classList.remove('over'));
+$('#drop').addEventListener('drop', e => { e.preventDefault(); $('#drop').classList.remove('over'); pickImport(e.dataTransfer.files[0]); });
+$('#importGo').onclick = async () => {
+  if (!pendingImport) return;
+  $('#importGo').disabled = true; $('#importGo').textContent = 'Importing…';
+  try {
+    const r = await api('/import', { method: 'POST', body: { ...pendingImport, dryRun: false } });
+    $('#importDlg').close();
+    toast(`Imported ${r.added} ${r.added === 1 ? 'person' : 'people'}${r.skipped ? `, skipped ${r.skipped}` : ''}`, r.added ? 'ok' : 'warn');
+    changed();
+  } catch (e) { $('#importGo').disabled = false; $('#importGo').textContent = 'Try again'; toast(e.message, 'bad'); }
+};
 
 $('#exportBtn').onclick = e => {
   const qs = regQuery();

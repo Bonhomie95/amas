@@ -8,8 +8,13 @@ const BASE = process.env.BASE_URL || `http://localhost:${process.env.PORT || 300
 if (!/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(BASE)) throw new Error(`Refusing to test ${BASE}: run this against a local server only.`);
 const ADMIN = { email: process.env.SUPERADMIN_EMAIL, password: process.env.SUPERADMIN_PASSWORD };
 
+// two pieces of the dashboard's own code, run here as they are
+const appJs = readFileSync(new URL('./public/admin-app.js', import.meta.url), 'utf8');
+const normCode = new Function(`return ${appJs.match(/^const normCode = (.*);$/m)[1]}`)();
+const parseCsv = new Function(`return ${appJs.match(/^function parseCsv[\s\S]*?^\}$/m)[0]}`)();
+assert.deepEqual(parseCsv('name;phone;note\r"Ada ""A"" Obi";\'+2348031234567;"x;y"\r'), [{ name: 'Ada "A" Obi', phone: '+2348031234567', note: 'x;y' }], 'CR line ends, semicolons, quotes, formula guard');
+
 // The door scanner reads the code out of the QR link. The live domain reads like a code too ("AMASFOUNdation"), which once broke it.
-const normCode = new Function(`return ${readFileSync(new URL('./public/admin-app.js', import.meta.url), 'utf8').match(/^const normCode = (.*);$/m)[1]}`)();
 for (const [scanned, code] of [
   ['https://www.amasfoundation.org/t/AMAS-K7QX-4MNP', 'AMAS-K7QX-4MNP'],
   ['https://amas-nopaw.vercel.app/t/AMAS-K7QX-4MNP', 'AMAS-K7QX-4MNP'],
@@ -124,6 +129,32 @@ try {
     assert.equal(await db.findOne({ code: tolu.code }), null, 'registration deleted');
     assert.equal((await call('/api/admin/audit?action=registration-deleted', undefined, boss)).rows[0].detail.name, 'Tolu Test', 'deletion is logged with who it was');
     await call('/api/register', person({ name: 'Tolu Test', ageRange: '12 & below', email: tagged, phone: '+44 7700 900123' })); // keep the 10-pass count the cap test below relies on
+
+    // import: everything is re-checked, people already there are skipped, a preview writes nothing
+    const rows = [
+      { 'Full Name': `Import ${user}`, 'Phone Number': '08031234567', Age: '21–35', extra: 'ignored' }, // spreadsheet headings, no email
+      { name: 'Ada Test', email }, // already registered
+      { name: `Import ${user}`, email: 'nope' },
+    ];
+    r = await call('/api/admin/import', { rows, dryRun: true }, boss);
+    assert.deepEqual([r.ready, r.skipped, r.added], [1, 2, 0]);
+    assert.equal(await db.findOne({ name: `Import ${user}` }), null, 'a preview writes nothing');
+    assert.equal((await call('/api/admin/import', { rows }, scanner)).http, 403, 'scanners cannot import');
+    assert.equal((await call('/api/admin/import', { rows, file: 'list.csv' }, boss)).added, 1);
+    const imp = await db.findOne({ name: `Import ${user}` });
+    assert.deepEqual([imp.phone, imp.ageRange, imp.attending, imp.checkedInAt], ['+2348031234567', '21-35', true, null]);
+    assert.equal((await call(`/api/tickets/${imp.code}/checkin`, null, scanner)).status, 'checked-in', 'an imported person can be checked in');
+    assert.equal((await call('/api/admin/import', { rows }, boss)).added, 0, 'importing the same file again adds nobody');
+    const many = Array.from({ length: 400 }, (_, i) => ({ name: `Import ${user} ${i}`, phone: `0803${String(i).padStart(7, '0')}` }));
+    assert.equal((await call('/api/admin/import', { rows: many, dryRun: true }, boss)).ready, 400, 'bigger than the 20kb limit on other routes');
+
+    // a downloaded CSV restores a deleted person: same pass, still checked in
+    const kept = await db.findOne({ code: imp.code });
+    const backup = parseCsv(await (await fetch(`${BASE}/api/admin/export?format=csv&q=${encodeURIComponent(`Import ${user}`)}`, { headers: boss })).text());
+    await call(`/api/admin/registrations/${imp.code}`, null, boss, 'DELETE');
+    assert.equal((await call('/api/admin/import', { rows: backup }, boss)).added, 1);
+    const back = await db.findOne({ name: `Import ${user}` });
+    assert.deepEqual([back.code, back.phone, back.checkedInAt?.getTime()], [kept.code, kept.phone, kept.checkedInAt.getTime()]);
   } else console.log('(SUPERADMIN_EMAIL/PASSWORD not in env, skipped staff tests)');
 
   assert.deepEqual(await errorKeys({ name: 'Ride Test', transport: undefined }), ['transport'], 'attendees must answer the transport question');
@@ -139,6 +170,7 @@ try {
   console.log('✅ all checks passed');
 } finally {
   await db.deleteMany({ inbox: email });
+  await db.deleteMany({ name: `Import ${user}` });
   await mongo.db('amas').collection('audit').deleteMany({ at: { $gte: startedAt } }); // local DB only: the test refuses non-local servers
   await mongo.db('amas').collection('users').deleteMany({ email: { $in: [`amas-sc-${user}@gmail.com`, `amas-vw-${user}@gmail.com`] } });
   await mongo.close();

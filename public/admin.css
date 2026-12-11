@@ -168,6 +168,23 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 28px 32
 .live-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); color: var(--muted); font-size: .82rem; font-weight: 500; }
 .live-pill i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s infinite; }
 
+/* import */
+.drop { position: relative; display: grid; justify-items: center; gap: 4px; padding: 24px 16px; border: 2px dashed var(--line); border-radius: 16px; background: var(--soft); text-align: center; cursor: pointer; transition: border-color .2s; }
+.drop:hover, .drop.over { border-color: var(--teal); }
+.drop:focus-within { outline: 2px solid var(--teal); outline-offset: 2px; }
+.drop .ic { color: var(--teal); }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#importOut { display: grid; gap: 18px; }
+#importOut:empty { display: none; }
+.imp-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.imp-sum div { display: grid; padding: 12px 14px; border-radius: 12px; background: var(--soft); }
+.imp-sum b { font-size: 1.5rem; line-height: 1.25; }
+.imp-sum span { color: var(--muted); font-size: .8rem; }
+.imp-list { max-height: 180px; overflow-y: auto; }
+.imp-list li { display: grid; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: .86rem; overflow-wrap: anywhere; }
+.imp-list li:last-child { border-bottom: 0; }
+#importDlg .hint a { color: var(--teal); font-weight: 600; }
+
 /* wide screens: sidebar can collapse to an icon rail */
 @media (min-width: 1100px) {
   .menu-btn .d { display: block; }
