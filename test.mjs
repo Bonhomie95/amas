@@ -1,11 +1,21 @@
 // Smoke test against a LOCAL server (npm run dev) that uses the Ethereal test inbox. Cleans up after itself: npm test
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { MongoClient } from 'mongodb';
 
 if (process.env.SMTP_HOST) throw new Error('SMTP_HOST is set: the server would send real emails to test addresses, and bounces hurt your sender reputation. Test against a server using the Ethereal inbox.');
 const BASE = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
 if (!/^http:\/\/(localhost|127\.0\.0\.1)\b/.test(BASE)) throw new Error(`Refusing to test ${BASE}: run this against a local server only.`);
 const ADMIN = { email: process.env.SUPERADMIN_EMAIL, password: process.env.SUPERADMIN_PASSWORD };
+
+// The door scanner reads the code out of the QR link. The live domain reads like a code too ("AMASFOUNdation"), which once broke it.
+const normCode = new Function(`return ${readFileSync(new URL('./public/admin-app.js', import.meta.url), 'utf8').match(/^const normCode = (.*);$/m)[1]}`)();
+for (const [scanned, code] of [
+  ['https://www.amasfoundation.org/t/AMAS-K7QX-4MNP', 'AMAS-K7QX-4MNP'],
+  ['https://amas-nopaw.vercel.app/t/AMAS-K7QX-4MNP', 'AMAS-K7QX-4MNP'],
+  [' amas-k7qx-4mnp ', 'AMAS-K7QX-4MNP'],
+  ['https://www.amasfoundation.org/', null],
+]) assert.equal(normCode(scanned), code, scanned);
 
 // A real mail domain is needed because the server checks MX records. Ethereal captures everything, so nothing is delivered.
 const startedAt = new Date();

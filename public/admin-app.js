@@ -547,7 +547,8 @@ function beep(kind) { // a different sound for granted, already used and invalid
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + d); t += d + .03;
   }
 }
-const normCode = raw => { const m = String(raw).toUpperCase().match(/AMAS-?([A-Z2-9]{4})-?([A-Z2-9]{4})/); return m && `AMAS-${m[1]}-${m[2]}`; };
+// Only at the END of the text (a typed code, or a pass link .../t/CODE): the site's own domain reads like a code too (AMASFOUNdation.org).
+const normCode = raw => { const m = String(raw).trim().toUpperCase().match(/AMAS-?([A-Z2-9]{4})-?([A-Z2-9]{4})\/?(?:[?#].*)?$/); return m && `AMAS-${m[1]}-${m[2]}`; };
 async function checkCode(raw) {
   const code = normCode(raw);
   if (!code) return verdict('invalid', 'Not an AMAS pass', 'This isn’t one of our QR codes.', '', String(raw).trim().slice(0, 28));
