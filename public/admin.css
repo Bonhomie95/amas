@@ -83,6 +83,9 @@ fieldset { border: 0; min-width: 0; }
 .btn:hover { background: var(--soft); }
 .btn:active { transform: scale(.98); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.busy { cursor: progress; }
+.btn.busy .ic { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .btn.pri { background: var(--pri-bg); border-color: var(--pri-bg); color: var(--pri-fg); }
 .btn.pri:hover { filter: brightness(1.12); }
 .btn.danger { color: var(--bad); }
@@ -293,7 +296,7 @@ main { flex: 1; width: 100%; max-width: 1480px; margin: 0 auto; padding: 28px 32
 .card-sort { display: none; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .card-sort label { display: flex; align-items: center; justify-content: flex-end; gap: 10px; color: var(--muted); font-size: .85rem; font-weight: 500; }
 @container tbl (max-width: 680px) { .card-sort { display: block; } }
-@media (max-width: 520px) { #fBtn .lbl { display: none; } #fBtn { padding: 0 12px; } }
+@media (max-width: 520px) { #fBtn .lbl, #refreshRows .lbl { display: none; } #fBtn, #refreshRows { padding: 0 12px; } }
 .badge-n { min-width: 20px; padding: 0 6px; border-radius: 99px; background: var(--pri-bg); color: var(--pri-fg); font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; }
 .seg { position: relative; display: inline-flex; gap: 2px; max-width: 100%; padding: 4px; overflow-x: auto; scrollbar-width: none; border-radius: 12px; background: var(--soft); }
 .seg::-webkit-scrollbar { display: none; }

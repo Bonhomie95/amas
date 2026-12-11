@@ -296,7 +296,7 @@ const countUp = (el, to, from = 0) => {
   (function step(t) { const p = Math.min(1, (t - t0) / 700); el.textContent = Math.round(from + (to - from) * (1 - (1 - p) ** 3)).toLocaleString(); if (p < 1) requestAnimationFrame(step); })(t0);
 };
 async function overview(manual) {
-  try { lastStats = await getStats(true); } catch { return; }
+  try { lastStats = await getStats(true); } catch (e) { if (manual === true) toast(e.message, 'bad'); return; }
   const s = lastStats, waiting = s.passes - s.checkedIn, pct = s.passes ? Math.round(100 * s.checkedIn / s.passes) : 0;
   $('#p-overview').classList.toggle('anim', firstPaint);
   const kpis = [
@@ -312,7 +312,10 @@ async function overview(manual) {
   if (manual === true) toast('Numbers refreshed', 'ok');
   firstPaint = false;
 }
-$('#refresh').onclick = () => overview(true);
+// manual refresh: the button spins until the fresh numbers are in, and can't be pressed twice
+const spin = async (btn, work) => { btn.disabled = true; btn.classList.add('busy'); try { await work(); } finally { btn.disabled = false; btn.classList.remove('busy'); } };
+$('#refresh').onclick = e => spin(e.currentTarget, () => overview(true));
+$('#refreshRows').onclick = e => spin(e.currentTarget, async () => { statsAt = 0; if (await loadRows()) toast('List refreshed', 'ok'); }); // same page, search and filters
 
 function bars(data, w, { tone = '', gap = 44 } = {}) {
   if (!data.length) return emptyState('inbox', 'Nothing here yet', 'Numbers appear once people register.');
@@ -436,6 +439,7 @@ async function loadRows() {
   if (!Q.q && !Q.view && !Object.keys(CHIPS).some(k => Q[k])) $('#regSub').textContent = `${r.total.toLocaleString()} ${r.total === 1 ? 'person has' : 'people have'} registered`;
   renderPager($('#pager'), r, [10, 25, 50, 100], p => { Q.page = p; loadRows(); }, s => { Q.size = s; Q.page = 1; loadRows(); });
   getStats().catch(() => {});
+  return true;
 }
 $('#rows').addEventListener('click', e => {
   if (e.target.closest('#emptyReset')) { Object.assign(Q, { view: '', q: '', transport: '', age: '', source: '', from: '', to: '' }); return applyFilters(); }
